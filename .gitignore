@@ -1,0 +1,39 @@
+# Secretos y configuracion local (RNF-06: nunca al historial)
+application-local.properties
+application-local.yml
+application.properties
+.env
+*.env
+*.jks
+*.keystore
+keystore.properties
+local.properties
+secrets.properties
+
+# Java / Maven / Gradle
+target/
+build/
+.gradle/
+*.class
+*.log
+HELP.md
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# Android
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# SO
+.DS_Store
+Thumbs.db
