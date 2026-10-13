@@ -3,12 +3,16 @@
 > **Estado: BORRADOR para revisión en pareja (Issue #1).** Una vez acordado, solo se cambia por
 > Pull Request con la etiqueta `contrato-api` y aviso al otro integrante.
 > Los puntos marcados con **[DECIDIR]** son propuestas que hay que confirmar entre los dos.
+>
+> **v1.1 (microservicios):** las rutas no cambian. Cambian el punto de entrada (el gateway), los claims del JWT
+> y se agregan dos códigos de error. El contrato entre servicios vive aparte, en `docs/internal-contract.md`.
 
 ## 1. Convenciones
 
 | Tema | Regla |
 | --- | --- |
 | Base | `/api/v1` |
+| Punto de entrada | Un solo host: el `api-gateway` en el puerto 8080. La app nunca llama a los puertos de los servicios (8081-8083) |
 | Formato | JSON, UTF-8, `Content-Type: application/json` |
 | Nombres de campo | `camelCase`, en español, igual que este documento |
 | Autenticación | Cabecera `Authorization: Bearer <token>`. Rutas públicas: solo `/auth/registro` y `/auth/login` |
@@ -66,7 +70,26 @@ Toda respuesta 4xx/5xx tiene esta forma, incluidos los 401 y 403 generados por S
 | `NOMBRE_DUPLICADO` | 409 | Ingrediente, receta o SKU repetido |
 | `ERROR_INTERNO` | 500 | Cualquier otra cosa. Nunca con stack trace |
 
-**Regla 401 / 403:** sin token o token inválido → 401. Token válido sin permiso → 403.
+| `PRODUCTO_INACTIVO` | 409 | Agregar o confirmar un producto dado de baja en el catálogo |
+| `CATALOGO_NO_DISPONIBLE` | 503 | `order-service` no obtuvo respuesta de `catalog-service` a tiempo |
+
+**Regla 401 / 403:** sin token o token inválido → 401, lo emite el **gateway**. Token válido sin permiso → 403, lo emite el **servicio de destino**.
+
+`ERROR_INTERNO` también cubre el caso en que `catalog-service` responde 401 a una llamada interna: es un defecto de propagación de la cabecera, nunca se presenta al usuario como 401.
+
+### 1.3 Token JWT
+
+Lo emite solo `auth-service`. Lo validan el gateway y cada servicio por su cuenta, con la misma clave (variable de entorno, nunca en el repositorio).
+
+| Claim | Tipo | Uso |
+| --- | --- | --- |
+| `sub` | string | El email, por compatibilidad con Spring Security |
+| `uid` | número | `id` del usuario. `order-service` lo escribe en `pedido.usuario_id` sin consultar a `auth-service` |
+| `email` | string | Se copia en `pedido.usuario_email` al crear el carrito |
+| `roles` | lista de string | `ROLE_USER`, `ROLE_ADMIN` |
+| `exp` | número | 24 horas en desarrollo |
+
+La app no lee los claims: guarda el token como texto opaco en DataStore y usa `roles` de `AuthResponse`.
 
 ## 2. Enumeraciones
 
@@ -303,15 +326,16 @@ Todos devuelven el `PedidoResponse` completo del carrito. El carrito es el pedid
 | Endpoint | Petición | Respuesta | Errores |
 | --- | --- | --- | --- |
 | `GET /carrito` | — | 200 `PedidoResponse` | 401 |
-| `POST /carrito/items` | `{ "productoId": 3, "cantidad": 2 }` | 200 `PedidoResponse` | 400, 401, 404, 409 `STOCK_INSUFICIENTE` |
-| `PUT /carrito/items/{itemId}` | `{ "cantidad": 3 }` | 200 `PedidoResponse` | 400, 401, 404, 409 |
+| `POST /carrito/items` | `{ "productoId": 3, "cantidad": 2 }` | 200 `PedidoResponse` | 400, 401, 404, 409 `STOCK_INSUFICIENTE` / `PRODUCTO_INACTIVO`, 503 |
+| `PUT /carrito/items/{itemId}` | `{ "cantidad": 3 }` | 200 `PedidoResponse` | 400, 401, 404, 409, 503 |
 | `DELETE /carrito/items/{itemId}` | — | 200 `PedidoResponse` | 401, 404 |
-| `POST /carrito/confirmar` | — | 200 `PedidoResponse` en `SOLICITADO` | 401, 409 `CARRITO_VACIO` / `STOCK_INSUFICIENTE` |
+| `POST /carrito/confirmar` | — | 200 `PedidoResponse` en `SOLICITADO` | 401, 409 `CARRITO_VACIO` / `STOCK_INSUFICIENTE` / `PRODUCTO_INACTIVO`, 503 |
 
 Reglas:
 - Agregar un producto que ya está en el carrito **suma** cantidad, no crea otro ítem.
 - `cantidad` entre 1 y 99. `PUT` con `cantidad` 0 es 400; para quitar se usa `DELETE`.
-- `precioUnitario` del ítem se copia del catálogo al agregar y no cambia después.
+- `precioUnitario`, `nombreProducto` y `sku` del ítem se copian del catálogo al agregar y no cambian después.
+- 503 `CATALOGO_NO_DISPONIBLE` significa que el carrito no cambió: la app puede reintentar.
 - Si el ítem existe pero es de otro usuario: 404 (no se revela su existencia).
 - Tras `confirmar`, `GET /carrito` devuelve un carrito nuevo vacío.
 - El stock **no** se descuenta.
@@ -353,7 +377,7 @@ Errores de ambos: 400 (`desde` > `hasta` o formato), 401, 403.
 - [ ] **`UnidadMedida`.** Lista propuesta; ajustar a las recetas reales del seed.
 - [ ] **`sugerenciasDeInicio`** en `MatchResponse` para la despensa vacía.
 - [ ] **`producto` dentro de cada ingrediente del detalle**, en vez de que la app llame a `/productos/por-ingrediente`.
-- [ ] **"Receta más consultada" (`recetas-top`).** La guía solo define la tabla `consulta_ingrediente`. Hay que decidir qué cuenta como consulta de receta: que aparezca en un match o que alguien abra su detalle. La segunda opción exige registrar `GET /recetas/{id}` en otra tabla (o una columna en `consulta_ingrediente`). **Requiere decisión antes del Sprint 4, y afecta el esquema del Sprint 1.**
+- [ ] **"Receta más consultada" (`recetas-top`).** La guía solo define la tabla `consulta_ingrediente`. Hay que decidir qué cuenta como consulta de receta: que aparezca en un match o que alguien abra su detalle. La segunda opción exige registrar `GET /recetas/{id}` en otra tabla (o una columna en `consulta_ingrediente`). **Requiere decisión antes del Sprint 4, y afecta el esquema `oursour_catalog` del Sprint 1** (dueño: Dev B).
 - [ ] **Método del match:** `POST /recetas/match` (propuesto) o `GET /recetas?ingredientes=1,2,3`.
 - [ ] **Paginación** en `GET /ingredientes`: propuesto sin paginar por el caché de Room.
 
@@ -361,4 +385,5 @@ Errores de ambos: 400 (`desde` > `hasta` o formato), 401, 403.
 
 1. Rama `docs/contrato-<tema>` desde `develop`.
 2. PR con la etiqueta `contrato-api`, revisado por el otro integrante.
-3. El que cambia avisa antes de mezclar. Dev B actualiza sus DTO y dobles; Dev A sus DTO y controladores.
+3. El que cambia avisa antes de mezclar. Cada dueño de rebanada actualiza sus DTO, controladores y dobles del lado que le toca.
+4. Si el cambio afecta a `ProductoSnapshot`, también se actualiza `docs/internal-contract.md` en el mismo PR.
