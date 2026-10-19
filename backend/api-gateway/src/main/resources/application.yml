@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        # /api/v1/internal/** nunca se enruta: el gateway lo corta con 404.
+        - name: SetStatus
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+      routes:
+        # Bloqueo explicito del endpoint interno: responde 404 y no reenvia a ningun servicio.
+        - id: internal-bloqueado
+          uri: no://op
+          predicates:
+            - Path=/api/v1/internal/**
+          filters:
+            - name: SetStatus
+              args:
+                status: 404
+
+        - id: auth-service
+          uri: ${AUTH_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**
+
+        - id: catalog-service
+          uri: ${CATALOG_URI:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/ingredientes/**,/api/v1/productos/**,/api/v1/recetas/**,/api/v1/admin/metricas/**
+
+        - id: order-service
+          uri: ${ORDER_URI:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/carrito/**,/api/v1/pedidos/**,/api/v1/admin/pedidos/**
+
+server:
+  port: 8080
+
+oursour:
+  jwt:
+    secret: ${JWT_SECRET:cambia-esta-clave-super-secreta-de-al-menos-32-bytes-dev}
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO

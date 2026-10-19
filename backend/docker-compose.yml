@@ -1,0 +1,101 @@
+# =============================================================================
+#  Our Sour · MICROSERVICIOS · docker-compose (A-14)
+#  MySQL 8 (3 esquemas + 3 usuarios aislados) + los 4 microservicios.
+#  Orden de arranque: MySQL (healthy) -> auth, catalog -> order -> gateway.
+#
+#  Levantar todo:   docker compose up --build
+#  Solo la base:    docker compose up -d mysql
+#  El JWT_SECRET es el MISMO para los 4 servicios (auth firma, el resto valida).
+# =============================================================================
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: oursour-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - oursour-mysql-data:/var/lib/mysql
+      - ./infra/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [oursour-net]
+
+  auth-service:
+    build: ./auth-service
+    container_name: oursour-auth
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      AUTH_DB_URL: jdbc:mysql://mysql:3306/oursour_auth?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      AUTH_DB_USER: auth_user
+      AUTH_DB_PASSWORD: auth_pass
+      JWT_SECRET: cambia-esta-clave-super-secreta-de-al-menos-32-bytes-dev
+    ports:
+      - "8081:8081"
+    networks: [oursour-net]
+
+  catalog-service:
+    build: ./catalog-service
+    container_name: oursour-catalog
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      CATALOG_DB_URL: jdbc:mysql://mysql:3306/oursour_catalog?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      CATALOG_DB_USER: catalog_user
+      CATALOG_DB_PASSWORD: catalog_pass
+      JWT_SECRET: cambia-esta-clave-super-secreta-de-al-menos-32-bytes-dev
+    ports:
+      - "8082:8082"
+    networks: [oursour-net]
+
+  order-service:
+    build: ./order-service
+    container_name: oursour-order
+    depends_on:
+      mysql:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+    environment:
+      ORDER_DB_URL: jdbc:mysql://mysql:3306/oursour_order?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      ORDER_DB_USER: order_user
+      ORDER_DB_PASSWORD: order_pass
+      JWT_SECRET: cambia-esta-clave-super-secreta-de-al-menos-32-bytes-dev
+      # Para el flujo real contra catalog: CATALOG_STUB=false
+      CATALOG_STUB: "false"
+      CATALOG_URL: http://catalog-service:8082
+    ports:
+      - "8083:8083"
+    networks: [oursour-net]
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: oursour-gateway
+    depends_on:
+      - auth-service
+      - catalog-service
+      - order-service
+    environment:
+      JWT_SECRET: cambia-esta-clave-super-secreta-de-al-menos-32-bytes-dev
+      AUTH_URI: http://auth-service:8081
+      CATALOG_URI: http://catalog-service:8082
+      ORDER_URI: http://order-service:8083
+    ports:
+      - "8080:8080"
+    networks: [oursour-net]
+
+volumes:
+  oursour-mysql-data:
+
+networks:
+  oursour-net:
+    driver: bridge
