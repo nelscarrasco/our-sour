@@ -358,18 +358,21 @@ Petición: `{ "nuevoEstado": "EN_PREPARACION" }` → **200** `PedidoResponse`.
 Errores: 400, 401, 403, 404, 409 `TRANSICION_INVALIDA`.
 
 #### `GET /admin/metricas/ingredientes-top` — ADMIN · CU-17
-Query: `desde`, `hasta` (fechas `yyyy-MM-dd`, ambas incluidas), opcional `limite` (por defecto 10).
+Query, todos opcionales: `desde`, `hasta` (fechas `yyyy-MM-dd`, ambas incluidas) y `limite` (por defecto 10, máximo 50).
+Sin `hasta` se usa hoy; sin `desde`, 30 días antes de `hasta`. Es decir, sin fechas: los últimos 30 días.
+Cuenta cuántas veces apareció cada ingrediente en una búsqueda de `POST /recetas/match` (tabla `consulta_ingrediente`).
 → **200**
 ```json
 [ { "ingredienteId": 12, "nombre": "Pisco", "veces": 48 } ]
 ```
 
 #### `GET /admin/metricas/recetas-top` — ADMIN · CU-17
-Mismos parámetros. → **200**
+Mismos parámetros. Cuenta cuántas veces se abrió el detalle de cada receta: cada `GET /recetas/{id}` registra
+una visita en la tabla `visita_receta`. Aparecer en un resultado de match **no** cuenta. → **200**
 ```json
 [ { "recetaId": 5, "titulo": "Pisco Sour", "veces": 31 } ]
 ```
-Errores de ambos: 400 (`desde` > `hasta` o formato), 401, 403.
+Errores de ambos: 400 (`desde` > `hasta`, formato de fecha o `limite` < 1), 401, 403.
 
 ## 5. Decisiones abiertas
 
@@ -377,7 +380,8 @@ Errores de ambos: 400 (`desde` > `hasta` o formato), 401, 403.
 - [ ] **`UnidadMedida`.** Lista propuesta; ajustar a las recetas reales del seed.
 - [ ] **`sugerenciasDeInicio`** en `MatchResponse` para la despensa vacía.
 - [ ] **`producto` dentro de cada ingrediente del detalle**, en vez de que la app llame a `/productos/por-ingrediente`.
-- [ ] **"Receta más consultada" (`recetas-top`).** La guía solo define la tabla `consulta_ingrediente`. Hay que decidir qué cuenta como consulta de receta: que aparezca en un match o que alguien abra su detalle. La segunda opción exige registrar `GET /recetas/{id}` en otra tabla (o una columna en `consulta_ingrediente`). **Requiere decisión antes del Sprint 4, y afecta el esquema `oursour_catalog` del Sprint 1** (dueño: Dev B).
+- [x] **"Receta más consultada" (`recetas-top`).** Decidido: cuenta las aperturas del detalle (`GET /recetas/{id}`), registradas en la tabla `visita_receta` del esquema `oursour_catalog`. Aparecer en un match no cuenta. Implementado en #70.
+- [x] **Rango por defecto de las métricas.** Decidido: `desde`, `hasta` y `limite` son opcionales; sin fechas se toman los últimos 30 días. Implementado en #70.
 - [ ] **Método del match:** `POST /recetas/match` (propuesto) o `GET /recetas?ingredientes=1,2,3`.
 - [ ] **Paginación** en `GET /ingredientes`: propuesto sin paginar por el caché de Room.
 
