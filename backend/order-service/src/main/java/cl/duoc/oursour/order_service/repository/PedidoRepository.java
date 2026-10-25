@@ -9,7 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-// los items se cargan junto al pedido: el mapper los lee fuera de la transaccion (open-in-view=false)
+// un pedido suelto trae sus items en la misma consulta: el mapper los lee fuera de la transaccion.
+// Las paginas no usan @EntityGraph (Hibernate paginaria en memoria); se mapean en el servicio.
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @EntityGraph(attributePaths = "items")
@@ -19,12 +20,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Pedido> findById(Long id);
 
-    @EntityGraph(attributePaths = "items")
     Page<Pedido> findByUsuarioIdAndEstadoNot(Long usuarioId, EstadoPedido estado, Pageable pageable);
 
-    @EntityGraph(attributePaths = "items")
     Page<Pedido> findByEstadoNot(EstadoPedido estado, Pageable pageable);
 
-    @EntityGraph(attributePaths = "items")
     Page<Pedido> findByEstado(EstadoPedido estado, Pageable pageable);
 }

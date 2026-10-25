@@ -191,6 +191,22 @@ class PedidoServiceTest {
                 .isEqualTo(EstadoPedido.EN_PREPARACION);
     }
 
+    @Test
+    void historialDevuelveResumenesConLaCantidadDeItems() {
+        service.agregarItem(valentina, 1, 1);
+        service.agregarItem(valentina, 9, 1);
+        Pedido confirmado = service.confirmar(valentina);
+        var pageable = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(pedidoRepository.findByUsuarioIdAndEstadoNot(valentina.uid(), EstadoPedido.ABIERTO, pageable))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(confirmado), pageable, 1));
+
+        var pagina = service.historial(valentina, pageable);
+
+        assertThat(pagina.getContent()).hasSize(1);
+        assertThat(pagina.getContent().get(0).cantidadItems()).isEqualTo(2);
+        assertThat(pagina.getContent().get(0).usuarioEmail()).isNull();
+    }
+
     // ---------- fixtures ----------
 
     private static ProductoSnapshotResponse prod(int id, String nombre, String precio, int stock, boolean activo) {
