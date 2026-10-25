@@ -1,0 +1,2 @@
+# los scripts de bash se rompen con CRLF en Git Bash
+*.sh text eol=lf

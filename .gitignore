@@ -12,6 +12,7 @@ secrets.properties
 
 # Java / Maven / Gradle
 target/
+${project.build.directory}/
 build/
 .gradle/
 *.class

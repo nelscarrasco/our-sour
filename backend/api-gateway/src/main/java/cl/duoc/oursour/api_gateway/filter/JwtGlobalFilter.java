@@ -39,6 +39,11 @@ public class JwtGlobalFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
+        // el endpoint interno de Feign no existe hacia afuera, con o sin token
+        if (path.startsWith("/api/v1/internal/")) {
+            return responder(exchange, HttpStatus.NOT_FOUND, "NO_ENCONTRADO", "El recurso no existe.");
+        }
+
         if (esPublica(path)) {
             return chain.filter(exchange);
         }
@@ -65,12 +70,16 @@ public class JwtGlobalFilter implements GlobalFilter, Ordered {
     }
 
     private Mono<Void> rechazar(ServerWebExchange exchange, String mensaje) {
+        return responder(exchange, HttpStatus.UNAUTHORIZED, "NO_AUTENTICADO", mensaje);
+    }
+
+    private Mono<Void> responder(ServerWebExchange exchange, HttpStatus status, String codigo, String mensaje) {
         ServerHttpResponse response = exchange.getResponse();
-        response.setStatusCode(HttpStatus.UNAUTHORIZED);
+        response.setStatusCode(status);
         response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
         String cuerpo = """
-                {"timestamp":"%s","status":401,"codigo":"NO_AUTENTICADO","mensaje":"%s","errores":[]}"""
-                .formatted(LocalDateTime.now(), mensaje);
+                {"timestamp":"%s","status":%d,"codigo":"%s","mensaje":"%s","errores":[]}"""
+                .formatted(LocalDateTime.now(), status.value(), codigo, mensaje);
         DataBuffer buffer = response.bufferFactory().wrap(cuerpo.getBytes(StandardCharsets.UTF_8));
         return response.writeWith(Mono.just(buffer));
     }
