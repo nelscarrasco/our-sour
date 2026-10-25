@@ -1,20 +1,28 @@
 package cl.duoc.oursour.catalog_service.repository;
 
 import cl.duoc.oursour.catalog_service.entity.Receta;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface RecetaRepository extends JpaRepository<Receta, Long> {
+public interface RecetaRepository extends JpaRepository<Receta, Integer> {
 
-    List<Receta> findByActivoTrue();
+    @Query("""
+            select r from Receta r
+            where r.activo = true
+              and (:conAlcohol is null or r.conAlcohol = :conAlcohol)
+            """)
+    Page<Receta> buscarActivas(@Param("conAlcohol") Boolean conAlcohol, Pageable pageable);
 
-    List<Receta> findByConAlcoholAndActivoTrue(Boolean conAlcohol);
-
-    Optional<Receta> findByTituloIgnoreCase(String titulo);
+    Optional<Receta> findByIdAndActivoTrue(Integer id);
 
     boolean existsByTituloIgnoreCase(String titulo);
+
+    boolean existsByTituloIgnoreCaseAndIdNot(String titulo, Integer id);
 }

@@ -122,9 +122,26 @@ Usuarios de prueba del seed (contraseñas BCrypt, datos sintéticos):
 | `valentina@demo.cl` | `Demo123!` | ROLE_USER |
 | `matias@demo.cl` | `Demo123!` | ROLE_USER |
 
-_Pendiente: versiones fijadas de Spring Boot y del BOM de Spring Cloud (generadas el mismo día desde el
-initializr), `docker-compose` que cree MySQL con los tres esquemas y sus tres usuarios, y las tres
-direcciones de Swagger (8081, 8082, 8083)._
+Versiones fijadas: Spring Boot 3.3.5, Spring Cloud 2023.0.3, springdoc 2.6.0, Java 17 (compila también
+con JDK 24 gracias a Lombok 1.18.38 y Byte Buddy 1.17.5 fijados en los `pom.xml`).
+
+```bash
+cd backend
+docker compose up --build
+./scripts/smoke-test.sh
+```
+
+Si ya tienes un MySQL local en el 3306: `MYSQL_HOST_PORT=3307 docker compose up --build` (los servicios usan
+la red interna y no cambian).
+
+`scripts/smoke-test.sh` recorre el checklist de "backend listo" por el gateway con `curl`
+(`CATALOGO_APAGADO=1` agrega la prueba del 503 deteniendo catalog).
+
+Swagger por servicio: auth http://localhost:8081/swagger-ui.html · catalog http://localhost:8082/swagger-ui.html ·
+order http://localhost:8083/swagger-ui.html
+
+order-service llama al catalog real por defecto; `CATALOG_STUB=true` lo hace usar datos fijos para trabajar
+sin catalog levantado.
 
 Orden de arranque previsto: MySQL (3 esquemas + 3 usuarios) → `auth-service` y `catalog-service` →
 `order-service` → `api-gateway`. Sin Eureka: el gateway enruta por URL fija.

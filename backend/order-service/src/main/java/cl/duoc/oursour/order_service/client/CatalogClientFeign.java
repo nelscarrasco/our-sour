@@ -1,5 +1,7 @@
 package cl.duoc.oursour.order_service.client;
 
+import cl.duoc.oursour.order_service.error.ApiException;
+import feign.RetryableException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +19,11 @@ public class CatalogClientFeign implements CatalogClient {
 
     @Override
     public List<ProductoSnapshotResponse> obtenerProductos(List<Integer> ids) {
-        return feign.obtenerProductos(ids.stream().distinct().toList());
+        try {
+            return feign.obtenerProductos(ids.stream().distinct().toList());
+        } catch (RetryableException ex) {
+            // conexion rechazada o timeout: no pasa por el ErrorDecoder porque no hubo respuesta
+            throw ApiException.catalogoNoDisponible();
+        }
     }
 }

@@ -17,5 +17,5 @@ public class ConsultaIngredienteId implements Serializable {
     private Long consultaId;
 
     @Column(name = "ingrediente_id")
-    private Long ingredienteId;
+    private Integer ingredienteId;
 }

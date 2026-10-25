@@ -14,8 +14,8 @@ import java.io.Serializable;
 public class RecetaIngredienteId implements Serializable {
 
     @Column(name = "receta_id")
-    private Long recetaId;
+    private Integer recetaId;
 
     @Column(name = "ingrediente_id")
-    private Long ingredienteId;
+    private Integer ingredienteId;
 }

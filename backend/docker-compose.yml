@@ -16,7 +16,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root_pass
     ports:
-      - "3306:3306"
+      # MYSQL_HOST_PORT=3307 si ya hay un MySQL local en el 3306
+      - "${MYSQL_HOST_PORT:-3306}:3306"
     volumes:
       - oursour-mysql-data:/var/lib/mysql
       - ./infra/mysql-init:/docker-entrypoint-initdb.d:ro
