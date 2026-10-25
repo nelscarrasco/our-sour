@@ -2,6 +2,7 @@ package cl.duoc.oursour.order_service.service;
 
 import cl.duoc.oursour.order_service.client.CatalogClient;
 import cl.duoc.oursour.order_service.client.ProductoSnapshotResponse;
+import cl.duoc.oursour.order_service.dto.PedidoResumenResponse;
 import cl.duoc.oursour.order_service.entity.ItemPedido;
 import cl.duoc.oursour.order_service.entity.Pedido;
 import cl.duoc.oursour.order_service.error.ApiException;
@@ -126,9 +127,11 @@ public class PedidoService {
 
     // ---------- Pedidos (consumidor) ----------
 
+    // se mapea dentro de la transaccion: los items se cargan por lotes (default_batch_fetch_size)
     @Transactional(readOnly = true)
-    public Page<Pedido> historial(UsuarioAutenticado usuario, Pageable pageable) {
-        return pedidoRepository.findByUsuarioIdAndEstadoNot(usuario.uid(), EstadoPedido.ABIERTO, pageable);
+    public Page<PedidoResumenResponse> historial(UsuarioAutenticado usuario, Pageable pageable) {
+        return pedidoRepository.findByUsuarioIdAndEstadoNot(usuario.uid(), EstadoPedido.ABIERTO, pageable)
+                .map(p -> PedidoMapper.toResumen(p, false));
     }
 
     @Transactional(readOnly = true)
@@ -155,11 +158,11 @@ public class PedidoService {
     // ---------- Admin ----------
 
     @Transactional(readOnly = true)
-    public Page<Pedido> listarAdmin(EstadoPedido estado, Pageable pageable) {
-        if (estado == null) {
-            return pedidoRepository.findByEstadoNot(EstadoPedido.ABIERTO, pageable);
-        }
-        return pedidoRepository.findByEstado(estado, pageable);
+    public Page<PedidoResumenResponse> listarAdmin(EstadoPedido estado, Pageable pageable) {
+        Page<Pedido> pagina = estado == null
+                ? pedidoRepository.findByEstadoNot(EstadoPedido.ABIERTO, pageable)
+                : pedidoRepository.findByEstado(estado, pageable);
+        return pagina.map(p -> PedidoMapper.toResumen(p, true));
     }
 
     @Transactional

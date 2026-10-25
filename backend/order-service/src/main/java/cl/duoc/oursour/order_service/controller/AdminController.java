@@ -36,8 +36,7 @@ public class AdminController {
             @RequestParam(defaultValue = "20") int size) {
         int tamano = Math.min(size, 50);
         var pageable = PageRequest.of(page, tamano, Sort.by(Sort.Direction.DESC, "creadoEn"));
-        var resultado = pedidoService.listarAdmin(estado, pageable)
-                .map(p -> PedidoMapper.toResumen(p, true));
+        var resultado = pedidoService.listarAdmin(estado, pageable);
         return ResponseEntity.ok(PaginaResponse.de(resultado));
     }
 

@@ -35,8 +35,7 @@ public class PedidoController {
             @RequestParam(defaultValue = "20") int size) {
         int tamano = Math.min(size, 50);
         var pageable = PageRequest.of(page, tamano, Sort.by(Sort.Direction.DESC, "creadoEn"));
-        var resultado = pedidoService.historial(usuario, pageable)
-                .map(p -> PedidoMapper.toResumen(p, false));
+        var resultado = pedidoService.historial(usuario, pageable);
         return ResponseEntity.ok(PaginaResponse.de(resultado));
     }
 
