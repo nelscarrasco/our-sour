@@ -1,5 +1,6 @@
-package entity;
-import model.UnidadMedida;
+package cl.duoc.oursour.catalog_service.entity;
+
+import cl.duoc.oursour.catalog_service.model.UnidadMedida;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

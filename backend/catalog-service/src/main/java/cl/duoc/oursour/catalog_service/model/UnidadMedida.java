@@ -1,4 +1,4 @@
-package model;
+package cl.duoc.oursour.catalog_service.model;
 public enum UnidadMedida {
     ML,
     OZ,

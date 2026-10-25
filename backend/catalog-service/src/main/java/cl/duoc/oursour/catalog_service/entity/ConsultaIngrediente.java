@@ -1,4 +1,4 @@
-package entity;
+package cl.duoc.oursour.catalog_service.entity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
