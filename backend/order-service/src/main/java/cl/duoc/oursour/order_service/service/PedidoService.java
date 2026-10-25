@@ -30,7 +30,6 @@ public class PedidoService {
 
     // ---------- Carrito ----------
 
-    /** A-08: obtiene el carrito ABIERTO del usuario o lo crea vacio. Uno por usuario. */
     @Transactional
     public Pedido obtenerOCrearCarrito(UsuarioAutenticado usuario) {
         return pedidoRepository.findByUsuarioIdAndEstado(usuario.uid(), EstadoPedido.ABIERTO)
@@ -44,7 +43,6 @@ public class PedidoService {
                 });
     }
 
-    /** A-10: agrega un item (valida via catalog, copia precio/nombre/sku). Si existe, suma. */
     @Transactional
     public Pedido agregarItem(UsuarioAutenticado usuario, Integer productoId, int cantidad) {
         Pedido carrito = obtenerOCrearCarrito(usuario);
@@ -72,7 +70,6 @@ public class PedidoService {
         return pedidoRepository.save(carrito);
     }
 
-    /** A-10: cambia la cantidad de un item (revalida stock, no recopia precio). */
     @Transactional
     public Pedido actualizarItem(UsuarioAutenticado usuario, Long itemId, int cantidad) {
         Pedido carrito = obtenerOCrearCarrito(usuario);
@@ -88,7 +85,6 @@ public class PedidoService {
         return pedidoRepository.save(carrito);
     }
 
-    /** A-10: quita un item del carrito. */
     @Transactional
     public Pedido quitarItem(UsuarioAutenticado usuario, Long itemId) {
         Pedido carrito = obtenerOCrearCarrito(usuario);
@@ -101,14 +97,12 @@ public class PedidoService {
         return pedidoRepository.save(carrito);
     }
 
-    /** A-10: confirma el carrito -> pedido SOLICITADO. Revalida todo en UNA llamada a catalog. */
     @Transactional
     public Pedido confirmar(UsuarioAutenticado usuario) {
         Pedido carrito = obtenerOCrearCarrito(usuario);
         if (carrito.getItems().isEmpty()) {
             throw ApiException.carritoVacio();
         }
-        // Revalidacion en lote: una sola llamada interna (contrato interno, seccion 1).
         List<Integer> ids = carrito.getItems().stream().map(ItemPedido::getProductoId).distinct().toList();
         List<ProductoSnapshotResponse> productos = catalogClient.obtenerProductos(ids);
 
@@ -147,7 +141,6 @@ public class PedidoService {
         return pedido;
     }
 
-    /** A-11: cancelar (solo en SOLICITADO), dueño o admin. */
     @Transactional
     public Pedido cancelar(UsuarioAutenticado usuario, Long id) {
         Pedido pedido = detalle(usuario, id);
@@ -169,7 +162,6 @@ public class PedidoService {
         return pedidoRepository.findByEstado(estado, pageable);
     }
 
-    /** A-11 (CU-16): cambio de estado admin segun transiciones validas. */
     @Transactional
     public Pedido cambiarEstado(Long id, EstadoPedido nuevoEstado) {
         Pedido pedido = pedidoRepository.findById(id)

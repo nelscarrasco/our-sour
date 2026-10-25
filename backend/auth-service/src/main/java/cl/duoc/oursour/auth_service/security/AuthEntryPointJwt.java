@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** Responde 401 uniforme con cuerpo ApiError (nunca HTML ni 500) cuando falta/invalida el token. */
 @Component
 public class AuthEntryPointJwt implements AuthenticationEntryPoint {
 

@@ -6,10 +6,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Error uniforme del contrato (seccion 1.2). Toda respuesta 4xx/5xx usa esta forma,
- * incluidos 401/403 generados por Spring Security.
- */
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public record ApiError(
         LocalDateTime timestamp,

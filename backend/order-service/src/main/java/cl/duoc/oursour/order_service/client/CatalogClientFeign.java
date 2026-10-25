@@ -5,7 +5,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Implementacion real de CatalogClient: delega en Feign. Activa con oursour.catalog.stub=false. */
 @Component
 @ConditionalOnProperty(name = "oursour.catalog.stub", havingValue = "false")
 public class CatalogClientFeign implements CatalogClient {

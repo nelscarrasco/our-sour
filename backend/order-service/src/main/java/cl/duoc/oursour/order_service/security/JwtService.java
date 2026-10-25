@@ -10,7 +10,6 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** order-service NO firma: solo valida el token con el secreto compartido y extrae los claims. */
 @Service
 public class JwtService {
 

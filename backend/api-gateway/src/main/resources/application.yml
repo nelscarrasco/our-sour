@@ -3,9 +3,6 @@ spring:
     name: api-gateway
   cloud:
     gateway:
-      default-filters:
-        # /api/v1/internal/** nunca se enruta: el gateway lo corta con 404.
-        - name: SetStatus
       globalcors:
         cors-configurations:
           '[/**]':
@@ -13,7 +10,7 @@ spring:
             allowedMethods: "*"
             allowedHeaders: "*"
       routes:
-        # Bloqueo explicito del endpoint interno: responde 404 y no reenvia a ningun servicio.
+        # bloquea el endpoint interno
         - id: internal-bloqueado
           uri: no://op
           predicates:

@@ -15,11 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.List;
 
-/**
- * Lee la cabecera Authorization: Bearer, valida el token y setea la autenticacion.
- * Si el token es invalido NO escribe respuesta: deja el contexto vacio y el
- * AuthEntryPointJwt resuelve el 401 cuando la ruta es protegida.
- */
+// si el token es invalido no escribe respuesta, el contexto queda vacio y el entrypoint resuelve el 401
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 

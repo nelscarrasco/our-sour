@@ -20,11 +20,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Valida el JWT de cada peticion. Rutas publicas (registro, login, swagger) pasan sin token.
- * Sin token o token invalido -> 401 uniforme con cuerpo ApiError (NO_AUTENTICADO), nunca 500 ni HTML.
- * El gateway solo valida firma/expiracion; la autorizacion por rol la hace cada servicio.
- */
 @Component
 public class JwtGlobalFilter implements GlobalFilter, Ordered {
 
@@ -82,6 +77,6 @@ public class JwtGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -1; // antes del enrutamiento
+        return -1;
     }
 }

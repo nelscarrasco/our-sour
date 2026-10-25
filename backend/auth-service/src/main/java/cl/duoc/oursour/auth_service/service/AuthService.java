@@ -46,7 +46,6 @@ public class AuthService {
         usuario.setNombre(req.nombre());
         usuario.setActivo(true);
         usuario.setRoles(Set.of(rolUser));
-        // El registro SIEMPRE crea ROLE_USER (las cuentas admin solo salen del seed).
 
         Usuario guardado = usuarioRepository.save(usuario);
         return toAuthResponse(guardado);
@@ -58,7 +57,7 @@ public class AuthService {
                 .orElseThrow(ApiException::credencialesInvalidas);
         if (Boolean.FALSE.equals(usuario.getActivo())
                 || !passwordEncoder.matches(req.password(), usuario.getPasswordHash())) {
-            // Mismo error exista o no el correo (no se revela si el email existe).
+            // mismo error exista o no el correo
             throw ApiException.credencialesInvalidas();
         }
         return toAuthResponse(usuario);

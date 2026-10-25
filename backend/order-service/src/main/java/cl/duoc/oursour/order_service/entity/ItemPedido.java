@@ -20,22 +20,18 @@ public class ItemPedido {
     @JoinColumn(name = "pedido_id", nullable = false)
     private Pedido pedido;
 
-    /** OPACO: id en oursour_catalog, sin FK. */
     @Column(name = "producto_id", nullable = false)
     private Integer productoId;
 
-    /** REPLICADO de catalog al agregar. */
     @Column(name = "nombre_producto", nullable = false, length = 120)
     private String nombreProducto;
 
-    /** REPLICADO de catalog al agregar. */
     @Column(nullable = false, length = 30)
     private String sku;
 
     @Column(nullable = false)
     private Short cantidad;
 
-    /** REPLICADO de catalog al agregar: precio congelado. */
     @Column(name = "precio_unitario", nullable = false, precision = 10, scale = 2)
     private BigDecimal precioUnitario;
 

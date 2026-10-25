@@ -20,11 +20,9 @@ public class Pedido {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** OPACO: uid del JWT, sin FK (el usuario vive en oursour_auth). */
     @Column(name = "usuario_id", nullable = false)
     private Long usuarioId;
 
-    /** REPLICADO del JWT al confirmar; el historial no llama a auth. */
     @Column(name = "usuario_email", length = 120)
     private String usuarioEmail;
 

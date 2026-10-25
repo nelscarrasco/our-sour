@@ -12,10 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
 
-/**
- * Emite y valida el JWT. Es el unico servicio que FIRMA (auth); los demas solo validan
- * con la misma clave. Claims del contrato (seccion 1.3): sub=email, uid, email, roles, exp.
- */
 @Service
 public class JwtService {
 

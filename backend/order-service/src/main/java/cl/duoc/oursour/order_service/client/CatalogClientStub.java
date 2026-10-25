@@ -8,11 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Doble de catalog con los 12 productos del seed (data-catalog.sql de Nelson).
- * Activo cuando oursour.catalog.stub=true. Permite avanzar order sin esperar a catalog.
- * El producto 12 tiene stock 0 a proposito (para probar 409 STOCK_INSUFICIENTE).
- */
 @Component
 @ConditionalOnProperty(name = "oursour.catalog.stub", havingValue = "true", matchIfMissing = true)
 public class CatalogClientStub implements CatalogClient {

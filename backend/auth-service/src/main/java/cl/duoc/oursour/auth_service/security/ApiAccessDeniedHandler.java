@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** Responde 403 uniforme con ApiError cuando el token es valido pero sin el rol requerido. */
 @Component
 public class ApiAccessDeniedHandler implements AccessDeniedHandler {
 

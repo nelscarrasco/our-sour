@@ -2,7 +2,6 @@ package cl.duoc.oursour.auth_service.error;
 
 import org.springframework.http.HttpStatus;
 
-/** Excepcion de negocio que ya conoce su codigo de contrato y su HTTP status. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

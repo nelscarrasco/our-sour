@@ -5,13 +5,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-/**
- * Configuracion del Feign de catalog. NO lleva @Configuration a proposito: se referencia
- * solo desde @FeignClient(configuration=...) para no volverse global.
- */
 public class FeignConfig {
 
-    /** Propaga el mismo Authorization del request entrante a la llamada interna. */
     @Bean
     public RequestInterceptor authForwardingInterceptor() {
         return template -> {
