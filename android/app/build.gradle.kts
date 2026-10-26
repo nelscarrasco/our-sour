@@ -58,6 +58,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
 
+    // ZXing: lector de codigos QR con la camara
+    implementation(libs.zxing.android.embedded)
+
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
 }

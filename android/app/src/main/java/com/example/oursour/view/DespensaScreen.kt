@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -63,6 +64,9 @@ fun DespensaScreen(navController: NavHostController, viewModel: DespensaViewMode
             }
             IconButton(onClick = { navController.navigate(Routes.carrito) }) {
                 Icon(Icons.Filled.ShoppingCart, contentDescription = "Carrito")
+            }
+            IconButton(onClick = { navController.navigate(Routes.escaner) }) {
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = "Escanear QR")
             }
             IconButton(onClick = { navController.navigate(Routes.pedidos) }) {
                 Icon(Icons.Filled.Receipt, contentDescription = "Mis pedidos")

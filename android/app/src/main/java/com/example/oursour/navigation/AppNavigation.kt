@@ -7,6 +7,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.oursour.view.AdminScreen
 import com.example.oursour.view.CarritoScreen
 import com.example.oursour.view.DespensaScreen
+import com.example.oursour.view.EscanerQrScreen
 import com.example.oursour.view.LoginScreen
 import com.example.oursour.view.PedidosScreen
 import com.example.oursour.view.RecetaDetalleScreen
@@ -42,6 +43,9 @@ fun AppNavigation() {
         }
         composable(Routes.admin) {
             AdminScreen(navController)
+        }
+        composable(Routes.escaner) {
+            EscanerQrScreen(navController)
         }
     }
 }

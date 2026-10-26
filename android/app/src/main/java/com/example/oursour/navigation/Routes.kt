@@ -10,4 +10,5 @@ object Routes {
     val carrito = "carrito"
     val pedidos = "pedidos"
     val admin = "admin"
+    val escaner = "escaner"
 }
