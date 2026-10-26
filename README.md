@@ -85,7 +85,7 @@ spring.jpa.hibernate.ddl-auto=validate
 | `backend/auth-service/` | Registro, login, emisión del JWT | Dev A |
 | `backend/catalog-service/` | Ingredientes, recetas, productos, match, métricas | Dev B |
 | `backend/order-service/` | Carrito, pedidos, estados, cliente Feign | Dev A |
-| `android/` | App Compose. Pantallas repartidas por dominio | A y B |
+| `android/` | App Kotlin + Compose (MVVM, Room y Retrofit). Ver [`android/README.md`](android/README.md) | A y B |
 | `docs/` | Contrato público, contrato interno, guía de arquitectura | En pareja |
 
 El reparto es por rebanada vertical: **Dev A** toma identidad y pedidos, **Dev B** catálogo y
