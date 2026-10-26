@@ -15,7 +15,7 @@ public final class CatalogMapper {
     private CatalogMapper() {}
 
     public static IngredienteResponse toResponse(Ingrediente i) {
-        return new IngredienteResponse(i.getId(), i.getNombre(), i.getCategoria(), i.getActivo());
+        return new IngredienteResponse(i.getId(), i.getNombre(), i.getCategoria(), i.getActivo(), i.getGenerico());
     }
 
     public static ProductoResponse toResponse(Producto p) {

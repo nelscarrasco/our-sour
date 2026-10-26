@@ -192,6 +192,48 @@ class PedidoServiceTest {
     }
 
     @Test
+    void adminPuedeVolverUnPasoAtrasParaCorregir() {
+        Pedido cancelado = pedidoDe(valentina, EstadoPedido.CANCELADO);
+        Pedido completado = pedidoDe(valentina, EstadoPedido.COMPLETADO);
+        Pedido enPreparacion = pedidoDe(valentina, EstadoPedido.EN_PREPARACION);
+        when(pedidoRepository.findById(60L)).thenReturn(Optional.of(cancelado));
+        when(pedidoRepository.findById(61L)).thenReturn(Optional.of(completado));
+        when(pedidoRepository.findById(62L)).thenReturn(Optional.of(enPreparacion));
+
+        assertThat(service.cambiarEstado(60L, EstadoPedido.SOLICITADO).getEstado()).isEqualTo(EstadoPedido.SOLICITADO);
+        assertThat(service.cambiarEstado(61L, EstadoPedido.EN_PREPARACION).getEstado())
+                .isEqualTo(EstadoPedido.EN_PREPARACION);
+        assertThat(service.cambiarEstado(62L, EstadoPedido.SOLICITADO).getEstado()).isEqualTo(EstadoPedido.SOLICITADO);
+    }
+
+    @Test
+    void revertirSoloPermiteElPasoAnteriorInmediato() {
+        Pedido completado = pedidoDe(valentina, EstadoPedido.COMPLETADO);
+        Pedido cancelado = pedidoDe(valentina, EstadoPedido.CANCELADO);
+        when(pedidoRepository.findById(63L)).thenReturn(Optional.of(completado));
+        when(pedidoRepository.findById(64L)).thenReturn(Optional.of(cancelado));
+
+        assertThatThrownBy(() -> service.cambiarEstado(63L, EstadoPedido.SOLICITADO))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getCodigo()).isEqualTo("TRANSICION_INVALIDA"));
+        assertThatThrownBy(() -> service.cambiarEstado(64L, EstadoPedido.COMPLETADO))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getCodigo()).isEqualTo("TRANSICION_INVALIDA"));
+        assertThatThrownBy(() -> service.cambiarEstado(64L, EstadoPedido.ABIERTO))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void elConsumidorNoPuedeReabrirUnPedidoCancelado() {
+        Pedido cancelado = pedidoDe(valentina, EstadoPedido.CANCELADO);
+        when(pedidoRepository.findById(65L)).thenReturn(Optional.of(cancelado));
+
+        assertThatThrownBy(() -> service.cancelar(valentina, 65L))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getCodigo()).isEqualTo("TRANSICION_INVALIDA"));
+    }
+
+    @Test
     void historialDevuelveResumenesConLaCantidadDeItems() {
         service.agregarItem(valentina, 1, 1);
         service.agregarItem(valentina, 9, 1);

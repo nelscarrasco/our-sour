@@ -55,6 +55,10 @@ INSERT INTO ingrediente (id, nombre, categoria, activo) VALUES
   (31, 'Jengibre',              'OTRO',      TRUE),
   (32, 'Clara de huevo',        'OTRO',      TRUE);
 
+-- Genericos: estan en casi todas las recetas, asi que compartirlos no basta para que una receta coincida.
+-- Si el usuario no los tiene, igual aparecen como faltantes.
+UPDATE ingrediente SET generico = TRUE WHERE id = 29;  -- Hielo
+
 -- 2. PRODUCTOS (catalogo ficticio) -------------------------------------------
 INSERT INTO producto (id, sku, nombre, descripcion, precio_unitario, stock_simulado, ingrediente_id, activo) VALUES
   (1,  'OS-MIX-001', 'Mix Sour Clásico 500 ml',        'Base lista para preparar sours de limón.',        4990.00, 120, 13,   TRUE),

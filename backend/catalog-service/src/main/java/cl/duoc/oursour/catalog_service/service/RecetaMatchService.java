@@ -33,8 +33,10 @@ import java.util.stream.Collectors;
 /**
  * Algoritmo de match (CU-06, CU-07, CU-18, CU-19).
  * Una receta es preparable si la despensa cubre todos sus ingredientes obligatorios;
- * casi preparable si le faltan entre 1 y maxFaltantes obligatorios y cubre al menos uno.
- * Los opcionales nunca cuentan.
+ * casi preparable si le faltan entre 1 y maxFaltantes. Las que usan alguno de tus ingredientes
+ * pero les faltan mas van en otrasConTusIngredientes. Los opcionales nunca cuentan.
+ * Los ingredientes genericos (hielo) no bastan solos para que una receta coincida, porque estan
+ * en casi todas. Si el usuario no los tiene, igual cuentan como faltantes.
  */
 @Service
 public class RecetaMatchService {
@@ -42,6 +44,7 @@ public class RecetaMatchService {
     static final int MAX_FALTANTES_DEFECTO = 2;
     static final int MAX_FALTANTES_TOPE = 3;
     static final int SUGERENCIAS_DE_INICIO = 5;
+    static final int MAX_OTRAS = 10;
 
     private static final Comparator<RecetaMatchResponse> ORDEN =
             Comparator.comparingDouble(RecetaMatchResponse::cobertura).reversed()
@@ -84,19 +87,25 @@ public class RecetaMatchService {
 
         registrarConsulta(usuario, validos);
 
-        if (despensa.isEmpty()) {
-            return sugerenciasDeInicio(ignorados);
+        Set<Integer> genericos = ingredienteRepository.findByGenericoTrueAndActivoTrue().stream()
+                .map(Ingrediente::getId)
+                .collect(Collectors.toSet());
+        // la despensa sin los genericos: es lo que decide que recetas coinciden
+        Set<Integer> propios = despensa.stream().filter(id -> !genericos.contains(id)).collect(Collectors.toSet());
+        if (propios.isEmpty()) {
+            return sugerenciasDeInicio(ignorados, despensa);
         }
 
-        List<Integer> candidatas = recetaIngredienteRepository.findRecetasCandidatas(despensa);
+        List<Integer> candidatas = recetaIngredienteRepository.findRecetasCandidatas(propios);
         if (candidatas.isEmpty()) {
-            return new MatchResponse(List.of(), List.of(), ignorados, false);
+            return new MatchResponse(List.of(), List.of(), List.of(), ignorados, false);
         }
 
         List<Grupo> grupos = agrupar(recetaIngredienteRepository.findDeRecetas(candidatas));
 
         List<Clasificada> preparables = new ArrayList<>();
         List<Clasificada> casi = new ArrayList<>();
+        List<Clasificada> otras = new ArrayList<>();
         for (Grupo grupo : grupos) {
             Receta receta = grupo.receta();
             List<RecetaIngrediente> obligatorios = grupo.filas().stream().filter(ri -> !ri.getOpcional()).toList();
@@ -106,24 +115,39 @@ public class RecetaMatchService {
                     .sorted(Comparator.comparing(Ingrediente::getNombre))
                     .toList();
             double cobertura = cobertura(obligatorios.size() - faltantes.size(), obligatorios.size());
+            Clasificada clasificada = new Clasificada(receta, cobertura, faltantes);
             if (faltantes.isEmpty()) {
-                preparables.add(new Clasificada(receta, cobertura, faltantes));
-            } else if (incluirCasi && faltantes.size() <= maxFaltantes) {
-                casi.add(new Clasificada(receta, cobertura, faltantes));
+                preparables.add(clasificada);
+            } else if (!incluirCasi) {
+                continue;
+            } else if (faltantes.size() <= maxFaltantes) {
+                casi.add(clasificada);
+            } else {
+                otras.add(clasificada);
             }
         }
 
-        Map<Integer, Producto> productos = productosPara(casi);
+        // las otras van de la que menos le falta a la que mas
+        List<Clasificada> otrasOrdenadas = otras.stream()
+                .sorted(Comparator.comparingInt((Clasificada c) -> c.faltantes().size())
+                        .thenComparing(c -> c.receta().getTitulo()))
+                .limit(MAX_OTRAS)
+                .toList();
+        List<Clasificada> conFaltantes = new ArrayList<>(casi);
+        conFaltantes.addAll(otrasOrdenadas);
+        Map<Integer, Producto> productos = productosPara(conFaltantes);
         return new MatchResponse(responder(preparables, productos), responder(casi, productos),
-                ignorados, false);
+                otrasOrdenadas.stream().map(c -> aRespuesta(c, productos)).toList(), ignorados, false);
     }
 
-    // despensa vacia: las recetas mas faciles de empezar, con todos sus obligatorios como faltantes
-    private MatchResponse sugerenciasDeInicio(List<Integer> ignorados) {
+    // despensa vacia (o solo con genericos): las recetas mas faciles de empezar,
+    // con los obligatorios que no estan en la despensa como faltantes
+    private MatchResponse sugerenciasDeInicio(List<Integer> ignorados, Set<Integer> despensa) {
         List<Clasificada> sugeridas = agrupar(recetaIngredienteRepository.findDeRecetasActivas()).stream()
                 .map(g -> new Clasificada(g.receta(), 0.0, g.filas().stream()
                         .filter(ri -> !ri.getOpcional())
                         .map(RecetaIngrediente::getIngrediente)
+                        .filter(i -> !despensa.contains(i.getId()))
                         .sorted(Comparator.comparing(Ingrediente::getNombre))
                         .toList()))
                 .sorted(Comparator.comparingInt((Clasificada c) -> c.faltantes().size())
@@ -134,7 +158,7 @@ public class RecetaMatchService {
         List<RecetaMatchResponse> respuesta = sugeridas.stream()
                 .map(c -> aRespuesta(c, productos))
                 .toList();
-        return new MatchResponse(respuesta, List.of(), ignorados, true);
+        return new MatchResponse(respuesta, List.of(), List.of(), ignorados, true);
     }
 
     private void registrarConsulta(UsuarioAutenticado usuario, List<Ingrediente> validos) {

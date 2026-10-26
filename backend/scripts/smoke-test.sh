@@ -109,6 +109,9 @@ if [ "${CATALOGO_APAGADO:-0}" = "1" ]; then
   llamar POST "$API/carrito/items" "$TOKEN" '{"productoId":1,"cantidad":1}'
   esperar "agregar con catalog apagado" 503 "$STATUS" "$CUERPO"
   echo "$CUERPO" | grep -q 'CATALOGO_NO_DISPONIBLE' && verde "  OK   codigo CATALOGO_NO_DISPONIBLE" || { rojo "  FALLA codigo distinto de CATALOGO_NO_DISPONIBLE"; FALLAS=$((FALLAS + 1)); }
+  llamar GET "$API/ingredientes" "$TOKEN"
+  esperar "pedir ingredientes con catalog apagado" 503 "$STATUS" "$CUERPO"
+  echo "$CUERPO" | grep -q 'SERVICIO_NO_DISPONIBLE' && verde "  OK   codigo SERVICIO_NO_DISPONIBLE" || { rojo "  FALLA codigo distinto de SERVICIO_NO_DISPONIBLE"; FALLAS=$((FALLAS + 1)); }
   docker start oursour-catalog >/dev/null
 fi
 

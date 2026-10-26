@@ -6,5 +6,6 @@ public record IngredienteResponse(
         Integer id,
         String nombre,
         CategoriaIngrediente categoria,
-        Boolean activo
+        Boolean activo,
+        Boolean generico
 ) {}

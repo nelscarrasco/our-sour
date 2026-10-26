@@ -105,6 +105,41 @@ class CatalogIntegracionTest {
     }
 
     @Test
+    void elHieloEsGenericoEnElSeed() throws Exception {
+        mvc.perform(get("/api/v1/ingredientes").param("q", "Hielo").header("Authorization", usuario()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].generico").value(true));
+
+        // sin hielo, al pisco sour le falta el hielo
+        mvc.perform(post("/api/v1/recetas/match").header("Authorization", usuario())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ingredienteIds\":[1,13,26]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casiPreparables[?(@.receta.titulo == 'Pisco Sour Clásico')].faltantes[*].nombre",
+                        hasItem("Hielo")));
+
+        // pisco y hielo: el gin tonic y la margarita no aparecen solo por compartir el hielo
+        mvc.perform(post("/api/v1/recetas/match").header("Authorization", usuario())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ingredienteIds\":[1,29],\"maxFaltantes\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casiPreparables[*].receta.titulo",
+                        containsInAnyOrder("Pisco Sour Clásico", "Maracuyá Sour")));
+    }
+
+    @Test
+    void soloRonBlancoDevuelveOtrasRecetasConEseIngrediente() throws Exception {
+        mvc.perform(post("/api/v1/recetas/match").header("Authorization", usuario())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ingredienteIds\":[2]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casiPreparables", hasSize(0)))
+                .andExpect(jsonPath("$.otrasConTusIngredientes[*].receta.titulo",
+                        hasItem("Mojito Tradicional")))
+                .andExpect(jsonPath("$.sugerenciasDeInicio").value(false));
+    }
+
+    @Test
     void abrirElDetalleSumaUnaVisitaEnLasMetricas() throws Exception {
         Integer antes = jdbc.queryForObject("select count(*) from visita_receta where receta_id = 15", Integer.class);
 

@@ -35,6 +35,7 @@ CREATE TABLE ingrediente (
   nombre    VARCHAR(80)  NOT NULL,
   categoria VARCHAR(20)  NOT NULL,
   activo    BOOLEAN      NOT NULL DEFAULT TRUE COMMENT 'Baja logica: nunca DELETE',
+  generico  BOOLEAN      NOT NULL DEFAULT FALSE COMMENT 'Comun a casi todas las recetas (hielo): no basta solo para un match',
   PRIMARY KEY (id),
   UNIQUE KEY uq_ingrediente_nombre (nombre),
   KEY ix_ingrediente_categoria (categoria, activo),
