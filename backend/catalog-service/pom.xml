@@ -22,6 +22,8 @@
 		<lombok.version>1.18.38</lombok.version>
 		<!-- Mockito en JDK 24 necesita Byte Buddy 1.17+ -->
 		<byte-buddy.version>1.17.5</byte-buddy.version>
+		<!-- Docker Engine 29 rechaza la API antigua que usa la version de Testcontainers de Boot 3.3.5 -->
+		<testcontainers.version>1.21.4</testcontainers.version>
 	</properties>
 
 	<dependencies>
@@ -98,6 +100,22 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- pruebas de integracion contra MySQL real (se saltan si no hay Docker) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>mysql</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

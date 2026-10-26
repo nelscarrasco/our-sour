@@ -320,6 +320,46 @@
               }
             }
           ]
+        },
+        {
+          "name": "Ruta inexistente (404 ApiError)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/no-existe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "no-existe"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"ApiError con codigo NO_ENCONTRADO\", () => pm.expect(pm.response.json().codigo).to.eql(\"NO_ENCONTRADO\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

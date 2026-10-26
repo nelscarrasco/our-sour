@@ -85,7 +85,6 @@ spring.jpa.hibernate.ddl-auto=validate
 | `backend/auth-service/` | Registro, login, emisión del JWT | Dev A |
 | `backend/catalog-service/` | Ingredientes, recetas, productos, match, métricas | Dev B |
 | `backend/order-service/` | Carrito, pedidos, estados, cliente Feign | Dev A |
-| `backend/oursour-common/` | `ApiError`, cabeceras y validador JWT. Nada de dominio | En pareja |
 | `android/` | App Compose. Pantallas repartidas por dominio | A y B |
 | `docs/` | Contrato público, contrato interno, guía de arquitectura | En pareja |
 

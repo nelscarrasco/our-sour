@@ -60,6 +60,9 @@ llamar GET "$API/internal/productos?ids=1" "$TOKEN"
 esperar "endpoint interno por el 8080 (con token)" 404 "$STATUS"
 llamar GET "$API/internal/productos?ids=1"
 esperar "endpoint interno por el 8080 (sin token)" 404 "$STATUS"
+llamar GET "$API/no-existe" "$TOKEN"
+esperar "ruta inexistente en el gateway" 404 "$STATUS"
+echo "$CUERPO" | grep -q '"codigo":"NO_ENCONTRADO"' && verde "  OK   el 404 del gateway trae ApiError" || { rojo "  FALLA el 404 del gateway no trae ApiError"; FALLAS=$((FALLAS + 1)); }
 
 echo "== Catalogo"
 llamar GET "$API/ingredientes" "$TOKEN"

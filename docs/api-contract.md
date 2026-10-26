@@ -97,7 +97,7 @@ La app no lee los claims: guarda el token como texto opaco en DataStore y usa `r
 | --- | --- |
 | `CategoriaIngrediente` | `DESTILADO`, `FRUTA`, `JUGO`, `LICOR`, `OTRO` |
 | `EstadoPedido` | `ABIERTO`, `SOLICITADO`, `EN_PREPARACION`, `COMPLETADO`, `CANCELADO` |
-| `UnidadMedida` **[DECIDIR]** | `ML`, `CL`, `G`, `UNIDAD`, `CUCHARADITA`, `CUCHARADA`, `GOTAS`, `RODAJA`, `RAMITA`, `AL_GUSTO` |
+| `UnidadMedida` | `ML`, `OZ`, `GR`, `UNIDAD`, `CUCHARADA`, `CUCHARADITA`, `HOJA`, `GOTA`, `AL_GUSTO` |
 | Roles (texto) | `ROLE_USER`, `ROLE_ADMIN` |
 
 Transiciones permitidas de `EstadoPedido`:
@@ -377,7 +377,7 @@ Errores de ambos: 400 (`desde` > `hasta`, formato de fecha o `limite` < 1), 401,
 ## 5. Decisiones abiertas
 
 - [ ] **Dinero como número o string.** Número es más simple en Retrofit/Moshi; string evita problemas de redondeo con `BigDecimal`.
-- [ ] **`UnidadMedida`.** Lista propuesta; ajustar a las recetas reales del seed.
+- [x] **`UnidadMedida`.** Decidido: la lista que usan el esquema (`ck_ri_unidad`), el seed y `catalog-service`: `ML`, `OZ`, `GR`, `UNIDAD`, `CUCHARADA`, `CUCHARADITA`, `HOJA`, `GOTA`, `AL_GUSTO`. Las rodajas se expresan como `UNIDAD`.
 - [ ] **`sugerenciasDeInicio`** en `MatchResponse` para la despensa vacía.
 - [ ] **`producto` dentro de cada ingrediente del detalle**, en vez de que la app llame a `/productos/por-ingrediente`.
 - [x] **"Receta más consultada" (`recetas-top`).** Decidido: cuenta las aperturas del detalle (`GET /recetas/{id}`), registradas en la tabla `visita_receta` del esquema `oursour_catalog`. Aparecer en un match no cuenta. Implementado en #70.
