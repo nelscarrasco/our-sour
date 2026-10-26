@@ -57,3 +57,7 @@ Todas las bajas son lógicas (`activo = false`).
 
 `RecetaMatchServiceTest` (algoritmo de match), `ProductoServiceTest` (lote del endpoint interno) y
 `SeguridadCatalogoTest` (401/403 por rol, sin base de datos).
+
+`CatalogIntegracionTest` levanta un MySQL 8 con Testcontainers, carga el `schema.sql` y el `data.sql` reales y
+prueba el endpoint interno, el match, las visitas, el mantenedor de recetas y las bajas lógicas. Necesita Docker
+corriendo; sin Docker la clase se salta sola.

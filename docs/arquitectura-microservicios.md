@@ -426,6 +426,8 @@ Lo que **nunca** entra: entidades JPA, DTO de dominio, repositorios, servicios. 
 
 Si prefieren no tener módulo compartido, la alternativa es duplicar esas tres piezas en `catalog-service` y `order-service`. Son unas 150 líneas repetidas una vez. También es defendible, y es lo que haría si el tiempo del Sprint 1 aprieta: un módulo compartido mal usado hace más daño que código duplicado.
 
+> **Decisión tomada:** se eligió duplicar. `ApiError`, el filtro y el validador de JWT viven en el paquete `error/` y `security/` de cada servicio, y la carpeta `oursour-common` se eliminó. Tampoco hay `pom.xml` padre: cada servicio fija las mismas versiones en su propio `pom.xml`.
+
 ### `auth-service` — el único que emite tokens
 
 ```
@@ -611,17 +613,17 @@ Cada sprint queda con la misma carga para los dos: **13, 14, 15 y 10 puntos por 
 
 **Dev A**
 
-- [ ] `auth-service`: esquema `oursour_auth` y seed con IDs fijos (S)
-- [ ] `auth-service`: entidades, repositorios y DTO de autenticación (M)
-- [ ] `auth-service`: seguridad JWT, con los claims `uid`, `email` y `roles` (L)
-- [ ] `auth-service`: `AuthService`, `AuthController` y `GlobalExceptionHandler` (M)
-- [ ] `api-gateway`: rutas de `/auth/**`, `JwtGlobalFilter` y 401 con `ApiError` (L)
+- [x] `auth-service`: esquema `oursour_auth` y seed con IDs fijos (S)
+- [x] `auth-service`: entidades, repositorios y DTO de autenticación (M)
+- [x] `auth-service`: seguridad JWT, con los claims `uid`, `email` y `roles` (L)
+- [x] `auth-service`: `AuthService`, `AuthController` y `GlobalExceptionHandler` (M)
+- [x] `api-gateway`: rutas de `/auth/**`, `JwtGlobalFilter` y 401 con `ApiError` (L)
 - [ ] Android: `RetrofitClient` y `AuthInterceptor` con sus dos guardas (M)
 
 **Dev B**
 
-- [ ] `catalog-service`: esquema `oursour_catalog` y seed base (M)
-- [ ] `catalog-service`: enums, entidades con `@EmbeddedId` y repositorios, arrancando con `ddl-auto` en `validate` (M)
+- [x] `catalog-service`: esquema `oursour_catalog` y seed base (M)
+- [x] `catalog-service`: enums, entidades con `@EmbeddedId` y repositorios, arrancando con `ddl-auto` en `validate` (M)
 - [ ] Android: proyecto Compose, tema Material 3 y `BASE_URL` apuntando al gateway (M)
 - [ ] Android: `SessionDataStore` (S)
 - [ ] Android: Room con `IngredienteCacheEntity` y `DespensaEntity` (M)
@@ -637,22 +639,22 @@ El Sprint 1 es el único donde las rebanadas se cruzan: B construye las pantalla
 
 **Dev A**
 
-- [ ] `order-service`: esquema `oursour_order` con `nombre_producto`, `sku` y `usuario_email` desde el inicio (M)
-- [ ] `order-service`: entidades y `EstadoPedido` con su método de transiciones (M)
-- [ ] `order-service`: `SecurityConfig` y extracción de `oursour-common` (M)
-- [ ] `order-service`: `GET /carrito` que crea el carrito `ABIERTO` (S)
-- [ ] `api-gateway`: rutas de `/carrito/**` y `/pedidos/**` (S)
-- [ ] `docker-compose` con MySQL y los tres esquemas, más el script de arranque (M)
+- [x] `order-service`: esquema `oursour_order` con `nombre_producto`, `sku` y `usuario_email` desde el inicio (M)
+- [x] `order-service`: entidades y `EstadoPedido` con su método de transiciones (M)
+- [x] `order-service`: `SecurityConfig` y extracción de `oursour-common` (M) — se optó por duplicar las piezas en cada servicio, sin módulo común
+- [x] `order-service`: `GET /carrito` que crea el carrito `ABIERTO` (S)
+- [x] `api-gateway`: rutas de `/carrito/**` y `/pedidos/**` (S)
+- [x] `docker-compose` con MySQL y los tres esquemas, más el script de arranque (M)
 - [ ] Android: componentes chip, buscador y pestañas de categoría (M)
 - [ ] Android: primer APK release firmado, aunque la app esté a medias (M)
 
 **Dev B**
 
-- [ ] `catalog-service`: DTO y mappers de ingrediente y producto (M)
-- [ ] `catalog-service`: `IngredienteService` y `ProductoService` con baja lógica (M)
-- [ ] `catalog-service`: controladores, reglas por rol y rutas en el gateway (M)
-- [ ] `catalog-service`: **endpoint interno** `GET /api/v1/internal/productos` (S)
-- [ ] `catalog-service`: seed ampliado a 25-30 ingredientes y 10-12 productos (M)
+- [x] `catalog-service`: DTO y mappers de ingrediente y producto (M)
+- [x] `catalog-service`: `IngredienteService` y `ProductoService` con baja lógica (M)
+- [x] `catalog-service`: controladores, reglas por rol y rutas en el gateway (M)
+- [x] `catalog-service`: **endpoint interno** `GET /api/v1/internal/productos` (S)
+- [x] `catalog-service`: seed ampliado a 25-30 ingredientes y 10-12 productos (M)
 - [ ] Android: `IngredienteApi` y repositorio red → Room → `Flow` (L)
 - [ ] Android: `DespensaViewModel` y `DespensaScreen`, probada en modo avión (M)
 
@@ -666,9 +668,9 @@ El sprint de riesgo, ahora repartido por igual. Cada uno empieza por lo difícil
 
 **Dev A**
 
-- [ ] `order-service`: `CatalogClient`, `FeignConfig`, `CatalogErrorDecoder` y **prueba de humo** de propagación del token (M)
-- [ ] `order-service`: `PedidoService` completo y sus controladores (L)
-- [ ] `order-service`: pruebas de `PedidoService` y los seis casos de frontera (M)
+- [x] `order-service`: `CatalogClient`, `FeignConfig`, `CatalogErrorDecoder` y **prueba de humo** de propagación del token (M)
+- [x] `order-service`: `PedidoService` completo y sus controladores (L)
+- [x] `order-service`: pruebas de `PedidoService` y los seis casos de frontera (M)
 - [ ] Android: `CarritoApi` (S)
 - [ ] Android: `CarritoRepository` singleton con `StateFlow`, **antes que las pantallas** (M)
 - [ ] Android: fila de producto con precio y botón de agregar al carro (S)
@@ -677,11 +679,11 @@ El sprint de riesgo, ahora repartido por igual. Cada uno empieza por lo difícil
 
 **Dev B**
 
-- [ ] `catalog-service`: DTO del match, revisados en pareja (M)
-- [ ] `catalog-service`: consulta SQL y `RecetaMatchService` (L)
-- [ ] `catalog-service`: pruebas unitarias del match, **en el mismo Pull Request** (M)
-- [ ] `catalog-service`: entidad `ConsultaIngrediente` y registro de cada búsqueda (RF-19) (M)
-- [ ] `catalog-service`: lectura de detalle de receta, controlador y ruta (S)
+- [x] `catalog-service`: DTO del match, revisados en pareja (M)
+- [x] `catalog-service`: consulta SQL y `RecetaMatchService` (L)
+- [x] `catalog-service`: pruebas unitarias del match, **en el mismo Pull Request** (M)
+- [x] `catalog-service`: entidad `ConsultaIngrediente` y registro de cada búsqueda (RF-19) (M)
+- [x] `catalog-service`: lectura de detalle de receta, controlador y ruta (S)
 - [ ] Android: `RecetaApi` (S)
 - [ ] Android: tarjeta de receta (S)
 - [ ] Android: `ResultadosScreen` con los cuatro estados de interfaz (L)
@@ -694,19 +696,19 @@ El detalle de receta lo construye A porque es la pantalla donde la receta se con
 
 **Dev A**
 
-- [ ] `order-service`: cambio de estado de pedido por el administrador (S)
-- [ ] `api-gateway`: rutas `/admin/metricas/**` y `/admin/pedidos/**`, en ese orden (S)
-- [ ] Pruebas de integración de `order-service` y el script de humo por el gateway (M)
-- [ ] `OpenApiConfig` en `auth-service` y `order-service` (S)
+- [x] `order-service`: cambio de estado de pedido por el administrador (S)
+- [x] `api-gateway`: rutas `/admin/metricas/**` y `/admin/pedidos/**`, en ese orden (S)
+- [ ] Pruebas de integración de `order-service` y el script de humo por el gateway (M) — el script de humo está listo (`backend/scripts/smoke-test.sh`); faltan las pruebas de integración de order
+- [x] `OpenApiConfig` en `auth-service` y `order-service` (S)
 - [ ] Android: `PedidosScreen` con historial y cancelación (M)
 - [ ] Android: pestaña de pedidos del panel de administrador (M)
 - [ ] Android: `network_security_config.xml` con las direcciones de demo (S)
 
 **Dev B**
 
-- [ ] `catalog-service`: `MetricaService` y endpoints de métricas (M)
-- [ ] `catalog-service`: mantenedor de recetas con sus ingredientes (CU-15) (M)
-- [ ] Pruebas de integración de `catalog-service` (M)
+- [x] `catalog-service`: `MetricaService` y endpoints de métricas (M)
+- [x] `catalog-service`: mantenedor de recetas con sus ingredientes (CU-15) (M)
+- [x] Pruebas de integración de `catalog-service` (M)
 - [ ] Android: `AdminApi` y el contenedor de pestañas de `AdminScreen` (S)
 - [ ] Android: pestañas de mantenedor de catálogo y de métricas (M)
 - [ ] Android: APK release final instalado en un teléfono limpio (S)
@@ -809,12 +811,12 @@ Lo que **no** vale la pena en este MVP: pruebas de contrato automatizadas entre 
 
 A los ocho de la guía maestra, agreguen estos seis. Todos nacen del refactor:
 
-- [ ] **La cabecera se propaga.** Agregar al carrito con un token válido funciona. Si el `RequestInterceptor` falla, `catalog-service` responde 401 y la app recibe un 500 inexplicable
-- [ ] **`catalog-service` apagado.** Agregar al carrito devuelve 503 con `CATALOGO_NO_DISPONIBLE` en menos de unos segundos, no un 500 ni una petición colgada
-- [ ] **Producto dado de baja con el carrito abierto.** Confirmar devuelve 409 con `PRODUCTO_INACTIVO`, y el pedido no cambia de estado
-- [ ] **Renombrar un producto en el catálogo.** Un pedido ya confirmado sigue mostrando el nombre y el precio que tenía al comprar
-- [ ] **Llamada directa al puerto 8082 sin token: 401.** Es la prueba de que el servicio no confía ciegamente en el gateway. Si responde 200, la validación doble no está puesta
-- [ ] **`GET /api/v1/internal/productos` a través del gateway: 404.** El endpoint de Feign no está expuesto hacia afuera
+- [x] **La cabecera se propaga.** Agregar al carrito con un token válido funciona. Si el `RequestInterceptor` falla, `catalog-service` responde 401 y la app recibe un 500 inexplicable
+- [x] **`catalog-service` apagado.** Agregar al carrito devuelve 503 con `CATALOGO_NO_DISPONIBLE` en menos de unos segundos, no un 500 ni una petición colgada
+- [x] **Producto dado de baja con el carrito abierto.** Confirmar devuelve 409 con `PRODUCTO_INACTIVO`, y el pedido no cambia de estado
+- [x] **Renombrar un producto en el catálogo.** Un pedido ya confirmado sigue mostrando el nombre y el precio que tenía al comprar
+- [x] **Llamada directa al puerto 8082 sin token: 401.** Es la prueba de que el servicio no confía ciegamente en el gateway. Si responde 200, la validación doble no está puesta
+- [x] **`GET /api/v1/internal/productos` a través del gateway: 404.** El endpoint de Feign no está expuesto hacia afuera
 
 El quinto y el sexto son los que un docente con criterio va a probar en la defensa, y son triviales de verificar con dos comandos `curl`. Déjenlos en el script de humo.
 
@@ -851,11 +853,11 @@ Antes de la presentación, verifiquen la cadena completa con el APK real: `curl`
 
 A la lista de la guía maestra:
 
-- [ ] `docker-compose.yml` que levante MySQL con los tres esquemas desde cero
-- [ ] Script de arranque de los cinco procesos, con el orden documentado
-- [ ] `docs/internal-contract.md`, el contrato de Feign
-- [ ] Las tres direcciones de Swagger en el `README.md`, no solo una
-- [ ] El script de humo con `curl`, que es además la evidencia más rápida de que el sistema funciona sin abrir la app
+- [x] `docker-compose.yml` que levante MySQL con los tres esquemas desde cero
+- [x] Script de arranque de los cinco procesos, con el orden documentado
+- [x] `docs/internal-contract.md`, el contrato de Feign
+- [x] Las tres direcciones de Swagger en el `README.md`, no solo una
+- [x] El script de humo con `curl`, que es además la evidencia más rápida de que el sistema funciona sin abrir la app
 - [ ] Sin la clave JWT en el historial de Git, revisada en **los cuatro** `application.properties`
 
 ## Riesgos, verificaciones pendientes y preguntas abiertas
@@ -885,13 +887,13 @@ A la lista de la guía maestra:
 
 No te di ningún número de versión ni ninguna propiedad de configuración a propósito. Mi información sobre Spring Cloud, OpenFeign, Spring Security y Flyway puede estar desactualizada, y un nombre equivocado les cuesta una tarde. Verifiquen estos nueve puntos en el Sprint 1 y anoten lo que encuentren en el `README.md`:
 
-- [ ] El nombre del artefacto de Spring Cloud Gateway y **el prefijo de sus propiedades de rutas**, que cambió en versiones recientes
-- [ ] La combinación compatible entre la versión de Spring Boot y la del BOM de Spring Cloud
-- [ ] Los nombres exactos de las propiedades de tiempo de espera de conexión y de lectura de OpenFeign
-- [ ] La firma vigente de `RequestInterceptor` y de `ErrorDecoder` en la versión de Feign que fijen
+- [x] El nombre del artefacto de Spring Cloud Gateway y **el prefijo de sus propiedades de rutas**, que cambió en versiones recientes
+- [x] La combinación compatible entre la versión de Spring Boot y la del BOM de Spring Cloud
+- [x] Los nombres exactos de las propiedades de tiempo de espera de conexión y de lectura de OpenFeign
+- [x] La firma vigente de `RequestInterceptor` y de `ErrorDecoder` en la versión de Feign que fijen
 - [ ] Si la anotación de cliente de Eureka sigue siendo necesaria o el registro es automático con la dependencia
 - [ ] Cómo se configura el esquema destino de Flyway, para que cada servicio migre solo el suyo
-- [ ] La forma vigente de declarar el `SecurityFilterChain` (ya estaba en la guía maestra; ahora hay que hacerlo tres veces)
+- [x] La forma vigente de declarar el `SecurityFilterChain` (ya estaba en la guía maestra; ahora hay que hacerlo tres veces)
 - [ ] La sintaxis de columnas generadas en su versión de MySQL, si usan el índice único parcial del carrito
 - [ ] Si springdoc puede agregar las tres especificaciones OpenAPI detrás del gateway, y cómo
 
