@@ -72,6 +72,7 @@ Toda respuesta 4xx/5xx tiene esta forma, incluidos los 401 y 403 generados por S
 
 | `PRODUCTO_INACTIVO` | 409 | Agregar o confirmar un producto dado de baja en el catálogo |
 | `CATALOGO_NO_DISPONIBLE` | 503 | `order-service` no obtuvo respuesta de `catalog-service` a tiempo |
+| `SERVICIO_NO_DISPONIBLE` | 503 | El gateway no pudo conectarse con el servicio de destino (detenido o sin responder). La app puede reintentar |
 
 **Regla 401 / 403:** sin token o token inválido → 401, lo emite el **gateway**. Token válido sin permiso → 403, lo emite el **servicio de destino**.
 
@@ -108,13 +109,22 @@ Transiciones permitidas de `EstadoPedido`:
 | `SOLICITADO` | `EN_PREPARACION` | Admin |
 | `SOLICITADO` | `CANCELADO` | Consumidor (dueño) o Admin |
 | `EN_PREPARACION` | `COMPLETADO` | Admin |
-| `COMPLETADO`, `CANCELADO` | — | Finales |
+| `COMPLETADO`, `CANCELADO` | — | Finales para el consumidor |
+
+Corrección de errores, **solo Admin** (mismo `PATCH /admin/pedidos/{id}/estado`): puede devolver un pedido
+exactamente un paso atrás. Es seguro porque el stock no se descuenta al comprar.
+
+| Desde | Hacia |
+| --- | --- |
+| `EN_PREPARACION` | `SOLICITADO` |
+| `COMPLETADO` | `EN_PREPARACION` |
+| `CANCELADO` | `SOLICITADO` |
 
 ## 3. Objetos compartidos
 
 ```jsonc
-// IngredienteResponse
-{ "id": 12, "nombre": "Pisco", "categoria": "DESTILADO", "activo": true }
+// IngredienteResponse  (generico = esta en casi todas las recetas, como el hielo)
+{ "id": 12, "nombre": "Pisco", "categoria": "DESTILADO", "activo": true, "generico": false }
 
 // ProductoResponse
 {
@@ -232,6 +242,13 @@ Respuesta **200** `MatchResponse`:
       ]
     }
   ],
+  "otrasConTusIngredientes": [
+    {
+      "receta": { "id": 2, "titulo": "Mojito Tradicional", "descripcion": "…", "conAlcohol": true, "imagenUrl": null },
+      "cobertura": 0.33,
+      "faltantes": [ { "ingredienteId": 14, "nombre": "Jugo de lima", "producto": { "…": "ProductoResponse" } } ]
+    }
+  ],
   "ingredientesIgnorados": [999],
   "sugerenciasDeInicio": false
 }
@@ -240,8 +257,14 @@ Reglas:
 - `faltantes[].producto` es `null` para ingredientes genéricos: la app solo informa, sin botón (CU-07).
 - Orden: `preparables` por `cobertura` descendente y luego `titulo`; `casiPreparables` igual, después.
 - `cobertura` = obligatorios cubiertos / obligatorios totales, entre 0 y 1.
-- Si `incluirCasiPreparables` es `false`, `casiPreparables` es `[]`.
-- Despensa vacía: `preparables` trae las recetas con menos obligatorios y `sugerenciasDeInicio = true`. **[DECIDIR]** campo `sugerenciasDeInicio`.
+- Si `incluirCasiPreparables` es `false`, `casiPreparables` y `otrasConTusIngredientes` son `[]`.
+- `otrasConTusIngredientes`: recetas que usan al menos uno de tus ingredientes pero a las que les faltan más
+  de `maxFaltantes`. Orden: menos faltantes primero, luego `titulo`. Máximo 10.
+- **Ingredientes genéricos** (`generico = true`, en el seed solo el Hielo): están en casi todas las recetas, así
+  que compartirlos no basta para que una receta coincida. Una receta aparece solo si comparte al menos un
+  ingrediente no genérico con la despensa. Si el usuario no tiene el genérico, igual aparece como faltante.
+- Despensa vacía, o solo con genéricos: `preparables` trae las recetas con menos obligatorios y
+  `sugerenciasDeInicio = true`.
 - IDs inexistentes: no fallan, vuelven en `ingredientesIgnorados` (CU-18).
 - Cada llamada registra la consulta sin datos personales (CU-19).
 
@@ -378,7 +401,7 @@ Errores de ambos: 400 (`desde` > `hasta`, formato de fecha o `limite` < 1), 401,
 
 - [ ] **Dinero como número o string.** Número es más simple en Retrofit/Moshi; string evita problemas de redondeo con `BigDecimal`.
 - [x] **`UnidadMedida`.** Decidido: la lista que usan el esquema (`ck_ri_unidad`), el seed y `catalog-service`: `ML`, `OZ`, `GR`, `UNIDAD`, `CUCHARADA`, `CUCHARADITA`, `HOJA`, `GOTA`, `AL_GUSTO`. Las rodajas se expresan como `UNIDAD`.
-- [ ] **`sugerenciasDeInicio`** en `MatchResponse` para la despensa vacía.
+- [x] **`sugerenciasDeInicio`** en `MatchResponse` para la despensa vacía. Implementado.
 - [ ] **`producto` dentro de cada ingrediente del detalle**, en vez de que la app llame a `/productos/por-ingrediente`.
 - [x] **"Receta más consultada" (`recetas-top`).** Decidido: cuenta las aperturas del detalle (`GET /recetas/{id}`), registradas en la tabla `visita_receta` del esquema `oursour_catalog`. Aparecer en un match no cuenta. Implementado en #70.
 - [x] **Rango por defecto de las métricas.** Decidido: `desde`, `hasta` y `limite` son opcionales; sin fechas se toman los últimos 30 días. Implementado en #70.

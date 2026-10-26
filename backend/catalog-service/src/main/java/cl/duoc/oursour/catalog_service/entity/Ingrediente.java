@@ -26,4 +26,8 @@ public class Ingrediente {
 
     @Column(nullable = false)
     private Boolean activo = true;
+
+    // comun a casi todas las recetas (hielo): compartirlo no basta para que una receta coincida
+    @Column(nullable = false)
+    private Boolean generico = false;
 }

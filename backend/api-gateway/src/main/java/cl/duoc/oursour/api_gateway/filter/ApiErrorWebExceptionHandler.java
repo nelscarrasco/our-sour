@@ -14,8 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.concurrent.TimeoutException;
 
 // errores que genera el propio gateway (ruta inexistente, URL invalida, servicio caido) con forma de ApiError
 @Component
@@ -36,20 +39,23 @@ public class ApiErrorWebExceptionHandler implements ErrorWebExceptionHandler {
                 : HttpStatus.INTERNAL_SERVER_ERROR;
         String codigo;
         String mensaje;
-        if (status.value() == 404) {
+        if (servicioCaido(ex) || status.value() == 503 || status.value() == 504) {
+            // el servicio de destino no responde: la app puede reintentar
+            log.warn("Servicio no disponible para {}: {}", exchange.getRequest().getURI().getPath(), ex.toString());
+            status = HttpStatus.SERVICE_UNAVAILABLE;
+            codigo = "SERVICIO_NO_DISPONIBLE";
+            mensaje = "El servicio no está disponible en este momento. Reintenta en unos segundos.";
+        } else if (status.value() == 404) {
             codigo = "NO_ENCONTRADO";
             mensaje = "El recurso no existe.";
         } else if (status.is4xxClientError()) {
             codigo = "VALIDACION";
-            mensaje = "La peticion no es valida.";
-        } else if (status.value() == 503 || status.value() == 504) {
-            codigo = "ERROR_INTERNO";
-            mensaje = "El servicio no esta disponible. Reintente.";
+            mensaje = "La petición no es válida.";
         } else {
             log.error("Error en el gateway hacia {}", exchange.getRequest().getURI().getPath(), ex);
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             codigo = "ERROR_INTERNO";
-            mensaje = "Ocurrio un error interno.";
+            mensaje = "Ocurrió un error interno.";
         }
 
         response.setStatusCode(status);
@@ -59,5 +65,18 @@ public class ApiErrorWebExceptionHandler implements ErrorWebExceptionHandler {
                 .formatted(LocalDateTime.now(), status.value(), codigo, mensaje);
         DataBuffer buffer = response.bufferFactory().wrap(cuerpo.getBytes(StandardCharsets.UTF_8));
         return response.writeWith(Mono.just(buffer));
+    }
+
+    // conexion rechazada, host desconocido (contenedor detenido) o tiempo agotado, en cualquier nivel de la causa
+    private boolean servicioCaido(Throwable ex) {
+        Throwable actual = ex;
+        while (actual != null) {
+            if (actual instanceof ConnectException || actual instanceof UnknownHostException
+                    || actual instanceof TimeoutException) {
+                return true;
+            }
+            actual = actual.getCause();
+        }
+        return false;
     }
 }

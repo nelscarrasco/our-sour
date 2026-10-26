@@ -35,6 +35,7 @@ public class IngredienteService {
         i.setNombre(nombre);
         i.setCategoria(req.categoria());
         i.setActivo(true);
+        i.setGenerico(false);
         return ingredienteRepository.save(i);
     }
 

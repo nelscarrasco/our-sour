@@ -45,6 +45,7 @@ import static org.mockito.Mockito.when;
 /**
  * Pruebas del match con un catalogo en memoria que imita al seed:
  * Mojito Tradicional y Mojito sin Alcohol difieren solo en el ron blanco.
+ * El hielo es generico: compartirlo no basta para que una receta coincida.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -66,7 +67,7 @@ class RecetaMatchServiceTest {
             LIMA, ing(LIMA, "Jugo de lima"),
             AZUCAR, ing(AZUCAR, "Azucar granulada"),
             AGUA_GAS, ing(AGUA_GAS, "Agua mineral con gas"),
-            HIELO, ing(HIELO, "Hielo"),
+            HIELO, new Ingrediente(HIELO, "Hielo", CategoriaIngrediente.OTRO, true, true),
             MENTA, ing(MENTA, "Menta fresca"),
             PISCO, ing(PISCO, "Pisco"),
             LIMON, ing(LIMON, "Jugo de limon"),
@@ -88,6 +89,7 @@ class RecetaMatchServiceTest {
         usa(piscoSour, false, PISCO, LIMON, GOMA, HIELO);
         usa(piscoSour, true, CLARA);
 
+        when(ingredienteRepository.findByGenericoTrueAndActivoTrue()).thenReturn(List.of(ingredientes.get(HIELO)));
         when(ingredienteRepository.findByIdInAndActivoTrue(anyCollection())).thenAnswer(inv -> {
             Collection<Integer> ids = inv.getArgument(0);
             return ids.stream().map(ingredientes::get).filter(java.util.Objects::nonNull).toList();
@@ -142,12 +144,53 @@ class RecetaMatchServiceTest {
 
     @Test
     void faltanteSinProductoQuedaConProductoNulo() {
-        MatchResponse r = service.match(pedir(List.of(PISCO, LIMON, GOMA), true, 1), usuario());
+        MatchResponse r = service.match(pedir(List.of(PISCO, LIMON, HIELO), true, 1), usuario());
 
         RecetaMatchResponse casi = r.casiPreparables().get(0);
-        assertThat(casi.faltantes()).extracting(f -> f.nombre()).containsExactly("Hielo");
+        assertThat(casi.faltantes()).extracting(f -> f.nombre()).containsExactly("Jarabe de goma");
         assertThat(casi.faltantes().get(0).producto()).isNull();
         assertThat(casi.cobertura()).isEqualTo(0.75);
+    }
+
+    @Test
+    void sinHieloEnLaDespensaElHieloFalta() {
+        MatchResponse r = service.match(pedir(List.of(PISCO, LIMON, GOMA), true, null), usuario());
+
+        assertThat(r.preparables()).isEmpty();
+        assertThat(r.casiPreparables()).extracting(m -> m.receta().titulo()).containsExactly("Pisco Sour Clasico");
+        assertThat(r.casiPreparables().get(0).faltantes()).extracting(f -> f.nombre()).containsExactly("Hielo");
+    }
+
+    @Test
+    void elHieloSoloNoHaceCoincidirRecetas() {
+        // pisco + hielo: los mojitos solo comparten el hielo, no deben aparecer
+        MatchResponse r = service.match(pedir(List.of(PISCO, HIELO), true, 3), usuario());
+
+        List<String> todas = new ArrayList<>();
+        r.preparables().forEach(m -> todas.add(m.receta().titulo()));
+        r.casiPreparables().forEach(m -> todas.add(m.receta().titulo()));
+        r.otrasConTusIngredientes().forEach(m -> todas.add(m.receta().titulo()));
+        assertThat(todas).containsExactly("Pisco Sour Clasico");
+    }
+
+    @Test
+    void despensaSoloConHieloEsComoDespensaVacia() {
+        MatchResponse r = service.match(pedir(List.of(HIELO), true, null), usuario());
+
+        assertThat(r.sugerenciasDeInicio()).isTrue();
+    }
+
+    @Test
+    void lasQueUsanTusIngredientesPeroLesFaltaMasVanEnOtras() {
+        // solo ron blanco: al mojito tradicional le faltan 5 (agua con gas, azucar, hielo, lima y menta)
+        MatchResponse r = service.match(pedir(List.of(RON_BLANCO), true, 2), usuario());
+
+        assertThat(r.preparables()).isEmpty();
+        assertThat(r.casiPreparables()).isEmpty();
+        assertThat(r.otrasConTusIngredientes()).extracting(m -> m.receta().titulo())
+                .containsExactly("Mojito Tradicional");
+        assertThat(r.otrasConTusIngredientes().get(0).faltantes()).hasSize(5);
+        assertThat(r.sugerenciasDeInicio()).isFalse();
     }
 
     @Test
@@ -160,13 +203,16 @@ class RecetaMatchServiceTest {
 
     @Test
     void maxFaltantesFiltraYSeTopaEnTres() {
-        // solo hielo: al mojito sin alcohol le faltan 4, al pisco sour 3
-        MatchResponse conDos = service.match(pedir(List.of(HIELO), true, 2), usuario());
+        // menta y hielo: al mojito sin alcohol le faltan 3 (agua, azucar, lima), al tradicional 4
+        MatchResponse conDos = service.match(pedir(List.of(MENTA, HIELO), true, 2), usuario());
         assertThat(conDos.casiPreparables()).isEmpty();
+        assertThat(conDos.otrasConTusIngredientes()).hasSize(2);
 
-        MatchResponse conDiez = service.match(pedir(List.of(HIELO), true, 10), usuario());
+        MatchResponse conDiez = service.match(pedir(List.of(MENTA, HIELO), true, 10), usuario());
         assertThat(conDiez.casiPreparables()).extracting(m -> m.receta().titulo())
-                .containsExactly("Pisco Sour Clasico");
+                .containsExactly("Mojito sin Alcohol");
+        assertThat(conDiez.otrasConTusIngredientes()).extracting(m -> m.receta().titulo())
+                .containsExactly("Mojito Tradicional");
     }
 
     @Test
@@ -185,7 +231,8 @@ class RecetaMatchServiceTest {
         assertThat(r.sugerenciasDeInicio()).isTrue();
         assertThat(r.preparables()).extracting(m -> m.receta().titulo())
                 .containsExactly("Pisco Sour Clasico", "Mojito sin Alcohol", "Mojito Tradicional");
-        assertThat(r.preparables().get(0).faltantes()).hasSize(4);
+        assertThat(r.preparables().get(0).faltantes()).extracting(f -> f.nombre())
+                .containsExactly("Hielo", "Jarabe de goma", "Jugo de limon", "Pisco");
         assertThat(r.casiPreparables()).isEmpty();
     }
 
@@ -231,7 +278,7 @@ class RecetaMatchServiceTest {
     }
 
     private static Ingrediente ing(int id, String nombre) {
-        return new Ingrediente(id, nombre, CategoriaIngrediente.OTRO, true);
+        return new Ingrediente(id, nombre, CategoriaIngrediente.OTRO, true, false);
     }
 
     private static Receta receta(int id, String titulo) {

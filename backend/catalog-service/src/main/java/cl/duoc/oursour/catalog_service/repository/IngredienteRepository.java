@@ -28,6 +28,8 @@ public interface IngredienteRepository extends JpaRepository<Ingrediente, Intege
 
     List<Ingrediente> findByIdInAndActivoTrue(Collection<Integer> ids);
 
+    List<Ingrediente> findByGenericoTrueAndActivoTrue();
+
     boolean existsByNombreIgnoreCase(String nombre);
 
     boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Integer id);

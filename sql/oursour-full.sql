@@ -169,6 +169,7 @@ CREATE TABLE ingrediente (
   nombre    VARCHAR(80)  NOT NULL,
   categoria VARCHAR(20)  NOT NULL,
   activo    BOOLEAN      NOT NULL DEFAULT TRUE COMMENT 'Baja logica: nunca DELETE',
+  generico  BOOLEAN      NOT NULL DEFAULT FALSE COMMENT 'Comun a casi todas las recetas (hielo): no basta solo para un match',
   PRIMARY KEY (id),
   UNIQUE KEY uq_ingrediente_nombre (nombre),
   KEY ix_ingrediente_categoria (categoria, activo),
@@ -322,6 +323,10 @@ INSERT INTO ingrediente (id, nombre, categoria, activo) VALUES
   (30, 'Menta fresca',          'OTRO',      TRUE),
   (31, 'Jengibre',              'OTRO',      TRUE),
   (32, 'Clara de huevo',        'OTRO',      TRUE);
+
+-- Genericos: estan en casi todas las recetas, asi que compartirlos no basta para que una receta coincida.
+-- Si el usuario no los tiene, igual aparecen como faltantes.
+UPDATE ingrediente SET generico = TRUE WHERE id = 29;  -- Hielo
 
 -- 2. PRODUCTOS (catalogo ficticio) -------------------------------------------
 INSERT INTO producto (id, sku, nombre, descripcion, precio_unitario, stock_simulado, ingrediente_id, activo) VALUES

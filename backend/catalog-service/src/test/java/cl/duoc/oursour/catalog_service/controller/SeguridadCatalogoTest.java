@@ -90,7 +90,7 @@ class SeguridadCatalogoTest {
     @Test
     void usuarioPuedeHacerMatchAunqueSeaPostSobreRecetas() throws Exception {
         when(recetaMatchService.match(any(), any()))
-                .thenReturn(new MatchResponse(List.of(), List.of(), List.of(), false));
+                .thenReturn(new MatchResponse(List.of(), List.of(), List.of(), List.of(), false));
         mvc.perform(post("/api/v1/recetas/match").header("Authorization", bearer("ROLE_USER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ingredienteIds\":[1,13]}"))

@@ -165,11 +165,13 @@ public class PedidoService {
         return pagina.map(p -> PedidoMapper.toResumen(p, true));
     }
 
+    // admin: avanza segun las transiciones o vuelve un paso atras para corregir un error
     @Transactional
     public Pedido cambiarEstado(Long id, EstadoPedido nuevoEstado) {
         Pedido pedido = pedidoRepository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("El pedido no existe."));
-        if (!pedido.getEstado().puedeTransicionarA(nuevoEstado)) {
+        EstadoPedido actual = pedido.getEstado();
+        if (!actual.puedeTransicionarA(nuevoEstado) && !actual.puedeRevertirA(nuevoEstado)) {
             throw ApiException.transicionInvalida(
                     "Transicion no permitida: " + pedido.getEstado() + " -> " + nuevoEstado + ".");
         }

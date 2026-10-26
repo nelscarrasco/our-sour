@@ -34,11 +34,14 @@ Todas las bajas son lógicas (`activo = false`).
 2. Una consulta trae las recetas activas que usan como **obligatorio** algún ingrediente de la despensa
    (usa el índice `ix_ri_ingrediente`); otra trae todos los ingredientes de esas candidatas.
 3. Preparable: la despensa cubre todos los obligatorios. Casi preparable: faltan entre 1 y `maxFaltantes`
-   (por defecto 2, tope 3). Los opcionales nunca cuentan.
+   (por defecto 2, tope 3). Si faltan más, la receta va en `otrasConTusIngredientes` (máximo 10, menos
+   faltantes primero). Los opcionales nunca cuentan.
+   - Los ingredientes con `generico = true` (en el seed, solo el Hielo) están en casi todas las recetas: compartirlos
+     no basta para que una receta coincida. Si el usuario no los tiene, igual aparecen como faltantes.
 4. `cobertura` = obligatorios cubiertos / obligatorios, redondeada a 2 decimales. Orden: cobertura
    descendente y luego título.
 5. Cada faltante trae el primer producto activo que cubre ese ingrediente, o `null` si es genérico.
-6. Despensa vacía: `sugerenciasDeInicio = true` y `preparables` trae las 5 recetas con menos obligatorios.
+6. Despensa vacía (o solo con genéricos): `sugerenciasDeInicio = true` y `preparables` trae las 5 recetas con menos obligatorios.
 7. Cada llamada guarda una fila en `consulta` (con el `uid` del JWT) y sus ingredientes válidos en
    `consulta_ingrediente` (CU-19).
 

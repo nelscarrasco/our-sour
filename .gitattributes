@@ -1,2 +1,5 @@
 # los scripts de bash se rompen con CRLF en Git Bash
 *.sh text eol=lf
+# el script de Gradle necesita LF; el .bat, CRLF
+gradlew text eol=lf
+*.bat text eol=crlf
