@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.Ingrediente
-import com.example.oursour.network.RetrofitClient
+import com.example.oursour.datos.ClienteDatos
 import com.example.oursour.repository.AuthRepository
 import com.example.oursour.repository.IngredienteRepository
 import kotlinx.coroutines.launch
@@ -17,9 +17,9 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
 
     private val db = AppDatabase.getDatabase(application)
     private val repository = IngredienteRepository(
-        RetrofitClient.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao()
+        ClienteDatos.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao()
     )
-    private val authRepository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
+    private val authRepository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
 
     // "" significa todas las categorias
     val categorias = listOf("", "DESTILADO", "LICOR", "JUGO", "FRUTA", "OTRO")
@@ -52,7 +52,7 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
             try {
                 ingredientes = repository.obtenerIngredientes()
             } catch (e: Exception) {
-                mensajeError = RetrofitClient.mensajeDeError(e)
+                mensajeError = ClienteDatos.mensajeDeError(e)
             }
             cargando = false
         }

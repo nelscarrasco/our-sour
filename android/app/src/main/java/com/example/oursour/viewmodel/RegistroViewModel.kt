@@ -7,14 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
-import com.example.oursour.network.RetrofitClient
+import com.example.oursour.datos.ClienteDatos
 import com.example.oursour.repository.AuthRepository
 import kotlinx.coroutines.launch
 
 class RegistroViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
+    private val repository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
 
     var nombre by mutableStateOf("")
         private set
@@ -82,7 +82,7 @@ class RegistroViewModel(application: Application) : AndroidViewModel(application
                 repository.registrar(nombre.trim(), email.trim(), password)
                 onExito()
             } catch (e: Exception) {
-                mensajeError = RetrofitClient.mensajeDeError(e)
+                mensajeError = ClienteDatos.mensajeDeError(e)
             }
             cargando = false
         }

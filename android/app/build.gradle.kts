@@ -54,10 +54,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Retrofit: llamadas al api-gateway del backend
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.converter.gson)
-
     // ZXing: lector de codigos QR con la camara
     implementation(libs.zxing.android.embedded)
 

@@ -4,7 +4,7 @@ import com.example.oursour.dao.SesionDao
 import com.example.oursour.model.MatchRequest
 import com.example.oursour.model.MatchResponse
 import com.example.oursour.model.RecetaDetalle
-import com.example.oursour.network.ApiService
+import com.example.oursour.datos.ApiService
 
 class RecetaRepository(
     private val api: ApiService,

@@ -328,7 +328,7 @@ fun FilaMetrica(nombre: String, veces: Long) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = nombre, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(text = "$veces veces", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text = if (veces == 1L) "1 vez" else "$veces veces", fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
     HorizontalDivider()
 }

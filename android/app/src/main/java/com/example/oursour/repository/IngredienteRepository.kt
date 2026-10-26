@@ -5,7 +5,7 @@ import com.example.oursour.dao.IngredienteDao
 import com.example.oursour.dao.SesionDao
 import com.example.oursour.model.Despensa
 import com.example.oursour.model.Ingrediente
-import com.example.oursour.network.ApiService
+import com.example.oursour.datos.ApiService
 
 class IngredienteRepository(
     private val api: ApiService,
