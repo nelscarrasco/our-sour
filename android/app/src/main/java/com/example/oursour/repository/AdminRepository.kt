@@ -10,7 +10,7 @@ import com.example.oursour.model.PedidoResumen
 import com.example.oursour.model.Producto
 import com.example.oursour.model.ProductoRequest
 import com.example.oursour.model.RecetaTop
-import com.example.oursour.network.ApiService
+import com.example.oursour.datos.ApiService
 
 // Todo lo del panel de administrador (requiere ROLE_ADMIN)
 class AdminRepository(

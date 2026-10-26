@@ -13,7 +13,7 @@ import com.example.oursour.model.PedidoResumen
 import com.example.oursour.model.Producto
 import com.example.oursour.model.ProductoRequest
 import com.example.oursour.model.RecetaTop
-import com.example.oursour.network.RetrofitClient
+import com.example.oursour.datos.ClienteDatos
 import com.example.oursour.repository.AdminRepository
 import com.example.oursour.repository.AuthRepository
 import kotlinx.coroutines.launch
@@ -21,8 +21,8 @@ import kotlinx.coroutines.launch
 class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = AdminRepository(RetrofitClient.api, db.sesionDao())
-    private val authRepository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
+    private val repository = AdminRepository(ClienteDatos.api, db.sesionDao())
+    private val authRepository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
 
     val categorias = listOf("DESTILADO", "LICOR", "JUGO", "FRUTA", "OTRO")
 
@@ -85,7 +85,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 ingredientesTop = repository.ingredientesTop()
                 recetasTop = repository.recetasTop()
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
             cargando = false
         }
@@ -151,7 +151,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 pedidos = repository.obtenerPedidos()
                 mensaje = "Pedido #${pedido.id} actualizado."
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
         }
     }
@@ -178,7 +178,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 nombreIngrediente = ""
                 mensaje = "Ingrediente ${creado.nombre} creado."
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
         }
     }
@@ -194,7 +194,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 ingredientes = repository.obtenerIngredientes()
                 mensaje = "Ingrediente ${ingrediente.nombre} dado de baja."
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
         }
     }
@@ -255,7 +255,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 stockProducto = ""
                 mensaje = "Producto ${creado.nombre} creado."
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
         }
     }
@@ -271,7 +271,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 productos = repository.obtenerProductos()
                 mensaje = "Producto ${producto.nombre} dado de baja."
             } catch (e: Exception) {
-                mensaje = RetrofitClient.mensajeDeError(e)
+                mensaje = ClienteDatos.mensajeDeError(e)
             }
         }
     }
