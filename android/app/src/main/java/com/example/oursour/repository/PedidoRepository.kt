@@ -5,7 +5,7 @@ import com.example.oursour.model.AgregarItemRequest
 import com.example.oursour.model.CantidadRequest
 import com.example.oursour.model.Pedido
 import com.example.oursour.model.PedidoResumen
-import com.example.oursour.datos.ApiService
+import com.example.oursour.network.ApiService
 
 // Carrito y pedidos del consumidor
 class PedidoRepository(

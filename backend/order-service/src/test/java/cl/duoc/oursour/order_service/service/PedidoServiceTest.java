@@ -59,7 +59,7 @@ class PedidoServiceTest {
         carrito.setUsuarioId(valentina.uid());
         carrito.setEstado(EstadoPedido.ABIERTO);
 
-        when(pedidoRepository.findByUsuarioIdAndEstado(eq(valentina.uid()), eq(EstadoPedido.ABIERTO)))
+        when(pedidoRepository.findFirstByUsuarioIdAndEstadoOrderByIdAsc(eq(valentina.uid()), eq(EstadoPedido.ABIERTO)))
                 .thenAnswer(inv -> carrito.getEstado() == EstadoPedido.ABIERTO
                         ? Optional.of(carrito) : Optional.empty());
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> {

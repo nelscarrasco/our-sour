@@ -13,7 +13,7 @@ import com.example.oursour.model.PedidoResumen
 import com.example.oursour.model.Producto
 import com.example.oursour.model.ProductoRequest
 import com.example.oursour.model.RecetaTop
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.AdminRepository
 import com.example.oursour.repository.AuthRepository
 import kotlinx.coroutines.launch
@@ -21,12 +21,12 @@ import kotlinx.coroutines.launch
 class AdminViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = AdminRepository(ClienteDatos.api, db.sesionDao())
-    private val authRepository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
+    private val repository = AdminRepository(RetrofitClient.api, db.sesionDao())
+    private val authRepository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
 
     val categorias = listOf("DESTILADO", "LICOR", "JUGO", "FRUTA", "OTRO")
 
-    // 0 = Pedidos, 1 = Catalogo, 2 = Metricas
+    // 0 = Pedidos, 1 = Catalogo, 2 = Recetas, 3 = Metricas
     var pestana by mutableStateOf(0)
         private set
     var mensaje by mutableStateOf("")
@@ -50,13 +50,19 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
     var recetasTop by mutableStateOf(listOf<RecetaTop>())
         private set
 
-    // formulario de nuevo ingrediente
+    // formulario de ingrediente (sirve para crear y para editar)
     var nombreIngrediente by mutableStateOf("")
         private set
     var categoriaIngrediente by mutableStateOf("FRUTA")
         private set
+    // si no es null, el formulario esta editando este ingrediente
+    var ingredienteEditando by mutableStateOf<Ingrediente?>(null)
+        private set
 
-    // formulario de nuevo producto
+    // formulario de producto (sirve para crear y para editar)
+    // si no es null, el formulario esta editando este producto
+    var productoEditando by mutableStateOf<Producto?>(null)
+        private set
     var skuProducto by mutableStateOf("")
         private set
     var nombreProducto by mutableStateOf("")
@@ -85,7 +91,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 ingredientesTop = repository.ingredientesTop()
                 recetasTop = repository.recetasTop()
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }
@@ -151,7 +157,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 pedidos = repository.obtenerPedidos()
                 mensaje = "Pedido #${pedido.id} actualizado."
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }
@@ -166,19 +172,38 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         categoriaIngrediente = valor
     }
 
-    fun crearIngrediente() {
+    fun editarIngrediente(ingrediente: Ingrediente) {
+        ingredienteEditando = ingrediente
+        nombreIngrediente = ingrediente.nombre
+        categoriaIngrediente = ingrediente.categoria
+        mensaje = ""
+    }
+
+    fun cancelarEdicionIngrediente() {
+        ingredienteEditando = null
+        nombreIngrediente = ""
+        categoriaIngrediente = "FRUTA"
+    }
+
+    fun guardarIngrediente() {
         if (nombreIngrediente.isBlank()) {
             mensaje = "Escribe el nombre del ingrediente."
             return
         }
+        val editando = ingredienteEditando
         viewModelScope.launch {
             try {
-                val creado = repository.crearIngrediente(nombreIngrediente.trim(), categoriaIngrediente)
+                if (editando == null) {
+                    val creado = repository.crearIngrediente(nombreIngrediente.trim(), categoriaIngrediente)
+                    mensaje = "Ingrediente ${creado.nombre} creado."
+                } else {
+                    val editado = repository.editarIngrediente(editando.id, nombreIngrediente.trim(), categoriaIngrediente)
+                    mensaje = "Ingrediente ${editado.nombre} actualizado."
+                }
                 ingredientes = repository.obtenerIngredientes()
-                nombreIngrediente = ""
-                mensaje = "Ingrediente ${creado.nombre} creado."
+                cancelarEdicionIngrediente()
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }
@@ -194,7 +219,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 ingredientes = repository.obtenerIngredientes()
                 mensaje = "Ingrediente ${ingrediente.nombre} dado de baja."
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }
@@ -235,27 +260,49 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun crearProducto() {
+    fun editarProducto(producto: Producto) {
+        productoEditando = producto
+        skuProducto = producto.sku
+        nombreProducto = producto.nombre
+        // 4990.0 se muestra como 4990
+        precioProducto = producto.precioUnitario.toLong().toString()
+        stockProducto = producto.stockSimulado.toString()
+        mensaje = ""
+    }
+
+    fun cancelarEdicionProducto() {
+        productoEditando = null
+        skuProducto = ""
+        nombreProducto = ""
+        precioProducto = ""
+        stockProducto = ""
+    }
+
+    fun guardarProducto() {
         if (!validarProducto()) return
-        val nuevo = ProductoRequest(
+        val editando = productoEditando
+        // el PUT del backend reemplaza todo: al editar se reenvian la descripcion y el ingrediente que ya tenia
+        val datos = ProductoRequest(
             sku = skuProducto.trim(),
             nombre = nombreProducto.trim(),
-            descripcion = null,
+            descripcion = editando?.descripcion,
             precioUnitario = precioProducto.toDouble(),
             stockSimulado = stockProducto.toInt(),
-            ingredienteId = null
+            ingredienteId = editando?.ingredienteId
         )
         viewModelScope.launch {
             try {
-                val creado = repository.crearProducto(nuevo)
+                if (editando == null) {
+                    val creado = repository.crearProducto(datos)
+                    mensaje = "Producto ${creado.nombre} creado."
+                } else {
+                    val editado = repository.editarProducto(editando.id, datos)
+                    mensaje = "Producto ${editado.nombre} actualizado."
+                }
                 productos = repository.obtenerProductos()
-                skuProducto = ""
-                nombreProducto = ""
-                precioProducto = ""
-                stockProducto = ""
-                mensaje = "Producto ${creado.nombre} creado."
+                cancelarEdicionProducto()
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }
@@ -271,7 +318,7 @@ class AdminViewModel(application: Application) : AndroidViewModel(application) {
                 productos = repository.obtenerProductos()
                 mensaje = "Producto ${producto.nombre} dado de baja."
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }

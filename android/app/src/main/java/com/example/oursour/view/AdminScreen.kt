@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,7 +48,7 @@ import com.example.oursour.viewmodel.AdminViewModel
 
 @Composable
 fun AdminScreen(navController: NavHostController, viewModel: AdminViewModel = viewModel()) {
-    val pestanas = listOf("Pedidos", "Catálogo", "Métricas")
+    val pestanas = listOf("Pedidos", "Catálogo", "Recetas", "Métricas")
 
     // dialogo de confirmacion antes de cualquier cambio
     val confirmacion = viewModel.confirmacion
@@ -123,6 +124,7 @@ fun AdminScreen(navController: NavHostController, viewModel: AdminViewModel = vi
         when (viewModel.pestana) {
             0 -> PestanaPedidos(viewModel)
             1 -> PestanaCatalogo(viewModel)
+            2 -> PestanaRecetas()
             else -> PestanaMetricas(viewModel)
         }
     }
@@ -188,7 +190,7 @@ fun PestanaCatalogo(viewModel: AdminViewModel) {
     LazyColumn(modifier = Modifier.padding(top = 8.dp)) {
         // ---------- nuevo ingrediente ----------
         item {
-            Subtitulo("Nuevo ingrediente")
+            Subtitulo(if (viewModel.ingredienteEditando == null) "Nuevo ingrediente" else "Editar ingrediente")
             OutlinedTextField(
                 value = viewModel.nombreIngrediente,
                 onValueChange = { viewModel.onNombreIngredienteChange(it) },
@@ -210,15 +212,22 @@ fun PestanaCatalogo(viewModel: AdminViewModel) {
                     )
                 }
             }
-            Button(onClick = { viewModel.crearIngrediente() }, shape = RoundedCornerShape(12.dp)) {
-                Text("Crear ingrediente")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { viewModel.guardarIngrediente() }, shape = RoundedCornerShape(12.dp)) {
+                    Text(if (viewModel.ingredienteEditando == null) "Crear ingrediente" else "Guardar cambios")
+                }
+                if (viewModel.ingredienteEditando != null) {
+                    OutlinedButton(onClick = { viewModel.cancelarEdicionIngrediente() }, shape = RoundedCornerShape(12.dp)) {
+                        Text("Cancelar")
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
 
         // ---------- nuevo producto ----------
         item {
-            Subtitulo("Nuevo producto")
+            Subtitulo(if (viewModel.productoEditando == null) "Nuevo producto" else "Editar producto")
             OutlinedTextField(
                 value = viewModel.skuProducto,
                 onValueChange = { viewModel.onSkuProductoChange(it) },
@@ -251,12 +260,15 @@ fun PestanaCatalogo(viewModel: AdminViewModel) {
                     modifier = Modifier.weight(1f)
                 )
             }
-            Button(
-                onClick = { viewModel.crearProducto() },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.padding(top = 8.dp)
-            ) {
-                Text("Crear producto")
+            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { viewModel.guardarProducto() }, shape = RoundedCornerShape(12.dp)) {
+                    Text(if (viewModel.productoEditando == null) "Crear producto" else "Guardar cambios")
+                }
+                if (viewModel.productoEditando != null) {
+                    OutlinedButton(onClick = { viewModel.cancelarEdicionProducto() }, shape = RoundedCornerShape(12.dp)) {
+                        Text("Cancelar")
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(16.dp))
             Subtitulo("Productos (${viewModel.productos.size})")
@@ -270,6 +282,9 @@ fun PestanaCatalogo(viewModel: AdminViewModel) {
                         text = "${producto.sku} · ${formatearPrecio(producto.precioUnitario)} · stock ${producto.stockSimulado}",
                         fontSize = 12.sp
                     )
+                }
+                IconButton(onClick = { viewModel.editarProducto(producto) }) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Editar")
                 }
                 IconButton(onClick = { viewModel.eliminarProducto(producto) }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Dar de baja", tint = MaterialTheme.colorScheme.error)
@@ -288,6 +303,9 @@ fun PestanaCatalogo(viewModel: AdminViewModel) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = ingrediente.nombre, fontSize = 15.sp)
                     Text(text = nombreCategoria(ingrediente.categoria), fontSize = 12.sp)
+                }
+                IconButton(onClick = { viewModel.editarIngrediente(ingrediente) }) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Editar")
                 }
                 IconButton(onClick = { viewModel.eliminarIngrediente(ingrediente) }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Dar de baja", tint = MaterialTheme.colorScheme.error)

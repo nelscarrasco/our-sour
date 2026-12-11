@@ -8,14 +8,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.PedidoResumen
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.PedidoRepository
 import kotlinx.coroutines.launch
 
 class PedidosViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = PedidoRepository(ClienteDatos.api, db.sesionDao())
+    private val repository = PedidoRepository(RetrofitClient.api, db.sesionDao())
 
     var pedidos by mutableStateOf(listOf<PedidoResumen>())
         private set
@@ -35,7 +35,7 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
             try {
                 pedidos = repository.obtenerPedidos()
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }
@@ -52,7 +52,7 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
                 repository.cancelarPedido(pedido.id)
                 pedidos = repository.obtenerPedidos()
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
         }
     }

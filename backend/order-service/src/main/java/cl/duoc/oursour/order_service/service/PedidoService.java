@@ -33,7 +33,7 @@ public class PedidoService {
 
     @Transactional
     public Pedido obtenerOCrearCarrito(UsuarioAutenticado usuario) {
-        return pedidoRepository.findByUsuarioIdAndEstado(usuario.uid(), EstadoPedido.ABIERTO)
+        return pedidoRepository.findFirstByUsuarioIdAndEstadoOrderByIdAsc(usuario.uid(), EstadoPedido.ABIERTO)
                 .orElseGet(() -> {
                     Pedido carrito = new Pedido();
                     carrito.setUsuarioId(usuario.uid());

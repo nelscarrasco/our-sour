@@ -6,7 +6,7 @@ import com.example.oursour.model.AuthResponse
 import com.example.oursour.model.LoginRequest
 import com.example.oursour.model.RegistroRequest
 import com.example.oursour.model.Sesion
-import com.example.oursour.datos.ApiService
+import com.example.oursour.network.ApiService
 
 class AuthRepository(
     private val api: ApiService,

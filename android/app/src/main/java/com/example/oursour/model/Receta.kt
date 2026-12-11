@@ -57,3 +57,21 @@ data class Faltante(
     val nombre: String,
     val producto: Producto?
 )
+
+// Lo que se envia al backend para crear o editar una receta (admin)
+data class RecetaRequest(
+    val titulo: String,
+    val descripcion: String?,
+    val preparacion: String,
+    val conAlcohol: Boolean,
+    val imagenUrl: String?,
+    val productoId: Int?,
+    val ingredientes: List<RecetaIngredienteRequest>
+)
+
+data class RecetaIngredienteRequest(
+    val ingredienteId: Int,
+    val cantidad: Double,
+    val unidad: String,
+    val opcional: Boolean
+)

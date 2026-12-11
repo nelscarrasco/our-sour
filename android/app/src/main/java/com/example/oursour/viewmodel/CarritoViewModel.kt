@@ -9,14 +9,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.ItemPedido
 import com.example.oursour.model.Pedido
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.PedidoRepository
 import kotlinx.coroutines.launch
 
 class CarritoViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = PedidoRepository(ClienteDatos.api, db.sesionDao())
+    private val repository = PedidoRepository(RetrofitClient.api, db.sesionDao())
 
     var carrito by mutableStateOf<Pedido?>(null)
         private set
@@ -61,7 +61,7 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
                 pedidoConfirmado = repository.confirmarCarrito()
                 carrito = repository.obtenerCarrito()
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }
@@ -79,7 +79,7 @@ class CarritoViewModel(application: Application) : AndroidViewModel(application)
             try {
                 carrito = accion()
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }

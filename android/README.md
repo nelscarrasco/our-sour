@@ -1,11 +1,8 @@
 # Our Sour — app Android
 
-App en Kotlin + Jetpack Compose (Material 3) con arquitectura MVVM. **En esta etapa no se conecta al backend**
-(lo pide la pauta de la Prueba 2): trabaja con datos de prueba locales y guarda en el teléfono, con **Room**,
-la sesión, el catálogo de ingredientes y la despensa del usuario.
-
-La versión que sí se conecta al backend con Retrofit está guardada en la rama `unidad3/android-retrofit`,
-para la Unidad 3.
+App en Kotlin + Jetpack Compose (Material 3) con arquitectura MVVM. Se conecta al backend de microservicios
+por el `api-gateway` (puerto 8080) con **Retrofit** y guarda en el teléfono, con **Room**, la sesión, el catálogo
+de ingredientes, la despensa y los ingredientes frecuentes (así la despensa sigue funcionando sin conexión).
 
 ## Arquitectura
 
@@ -14,31 +11,32 @@ flowchart TB
     view["view<br/>pantallas @Composable"] --> viewmodel["viewmodel<br/>estado y validaciones"]
     viewmodel --> repository["repository<br/>decide de dónde vienen los datos"]
     repository --> dao["dao<br/>@Insert, @Delete, @Query"]
-    repository --> datos["datos<br/>DatosLocales: datos de prueba en memoria"]
+    repository --> network["network<br/>Retrofit hacia el api-gateway"]
     dao --> database[("database<br/>AppDatabase (Room)")]
     database --- model["model<br/>data class y @Entity"]
 ```
 
 | Paquete | Qué contiene |
 | --- | --- |
-| `model` | `data class` del dominio. `Ingrediente`, `Despensa` y `Sesion` son `@Entity` de Room |
-| `dao` | `SesionDao`, `IngredienteDao`, `DespensaDao` con `@Insert`, `@Delete` y `@Query` (funciones `suspend`) |
+| `model` | `data class` del dominio. `Ingrediente`, `Despensa`, `Frecuente` y `Sesion` son `@Entity` de Room |
+| `dao` | `SesionDao`, `IngredienteDao`, `DespensaDao`, `FrecuenteDao` con `@Insert`, `@Delete` y `@Query` (funciones `suspend`) |
 | `database` | `AppDatabase`: la base Room, una sola instancia para toda la app |
-| `datos` | `ApiService` (las operaciones de datos), `DatosLocales` (las implementa en memoria con las reglas del negocio), `Semilla` (usuarios, ingredientes, productos y recetas de prueba) y `ClienteDatos` (punto de acceso y mensajes de error) |
-| `repository` | Llama al DAO y a `ApiService`. Ej: `IngredienteRepository` trae los ingredientes y los guarda en Room |
+| `network` | `ApiService` (los endpoints con `@GET`, `@POST`, ...) y `RetrofitClient` (la `BASE_URL`, la conversión con Gson y los mensajes de error) |
+| `repository` | Llama al DAO y a `ApiService` (arma el `Bearer` con el token de la sesión). Ej: `IngredienteRepository` trae los ingredientes y los guarda en Room |
 | `viewmodel` | Un `AndroidViewModel` por pantalla. Estado en `mutableStateOf`, validaciones y llamadas en `viewModelScope.launch` |
 | `view` | Una `Screen.kt` por pantalla, más `Componentes.kt` con piezas compartidas |
 | `navigation` | `Routes` (las rutas) y `AppNavigation` (el `NavHost`) |
 | `ui.theme` | Colores de Our Sour |
 
-### Qué guarda Room y qué vive en memoria
+### Qué guarda Room y qué viene del backend
 
-| Dato | Dónde | Sobrevive al cerrar la app |
+| Dato | Dónde | Sin conexión |
 | --- | --- | --- |
-| Sesión (usuario logueado) | Room, tabla `sesion` | Sí |
-| Despensa del usuario | Room, tabla `despensa` | Sí |
-| Catálogo de ingredientes | Room, tabla `ingrediente` (caché) | Sí |
-| Recetas, productos, carrito, pedidos, usuarios registrados | `DatosLocales`, en memoria | No: vuelven a los datos de prueba |
+| Sesión (usuario logueado) | Room, tabla `sesion` | Se mantiene |
+| Despensa del usuario | Room, tabla `despensa` | Se mantiene |
+| Ingredientes frecuentes (estrella) | Room, tabla `frecuente` | Se mantienen |
+| Catálogo de ingredientes | Room, tabla `ingrediente` (caché) | Se ve el último guardado |
+| Recetas, productos, carrito, pedidos, métricas | Backend (MySQL) | No disponible: la app avisa y deshabilita la búsqueda de recetas |
 
 ## Pantallas
 
@@ -46,20 +44,32 @@ flowchart TB
 | --- | --- | --- |
 | `LoginScreen` | Inicia sesión. Si ya había sesión guardada en Room, entra directo | CU-02 |
 | `RegistroScreen` | Crea la cuenta | CU-01 |
-| `DespensaScreen` | Busca y filtra ingredientes por categoría y los marca como "los tengo" (se guardan en Room) | CU-04 |
+| `DespensaScreen` | Busca y filtra ingredientes por categoría, los marca como "los tengo" y con una estrella como frecuentes (Room). Sin conexión avisa y deshabilita "¿Qué puedo preparar?" | CU-04, CU-05 |
 | `ResultadosScreen` | Recetas preparables, "Te falta poco" (hasta 2 faltantes) y "Otras recetas con tus ingredientes", con cuatro estados: cargando, error, vacío y con resultados | CU-06, CU-18 |
 | `RecetaDetalleScreen` | Ingredientes marcados ✓/✗ según la despensa, preparación y botón para agregar al carro el producto que cubre un faltante | CU-07, CU-08 |
 | `CarritoScreen` | Sumar, restar, quitar y confirmar. La confirmación se muestra como un estado de la pantalla | — |
 | `PedidosScreen` | Historial y cancelación de pedidos en estado Solicitado | — |
 | `EscanerQrScreen` | Lee un código QR con la cámara (ZXing) y muestra su contenido | — |
-| `AdminScreen` | Pestañas Pedidos (avanzar, cancelar y volver un paso atrás, con confirmación), Catálogo (crear y dar de baja ingredientes y productos) y Métricas | CU-14, CU-16, CU-17 |
+| `AdminScreen` | Pestañas Pedidos (avanzar, cancelar y volver un paso atrás, con confirmación), Catálogo (crear, editar y dar de baja ingredientes y productos), Recetas (crear, editar y dar de baja, con producto destacado y los ingredientes con cantidad, unidad y opcional) y Métricas | CU-14, CU-15, CU-16, CU-17 |
 
 El login lleva al administrador a `AdminScreen` y al consumidor a `DespensaScreen`.
 
 ## Cómo correrla
 
-Abrir la carpeta `android/` en Android Studio y ejecutar (Run ▶) en el teléfono o en el emulador. No hace
-falta levantar el backend.
+1. **Levantar el backend** (necesita Docker). Desde la carpeta `backend/`:
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Si el puerto 3306 ya está ocupado por otro MySQL: `MYSQL_HOST_PORT=3307 docker compose up --build`.
+   Espera un minuto a que arranquen los cuatro servicios (el gateway queda en el puerto 8080).
+
+2. **Abrir la carpeta `android/`** en Android Studio y ejecutar (Run ▶) en el emulador.
+   El emulador llama al backend del PC con `10.0.2.2` (está en `RetrofitClient.BASE_URL`).
+
+   En un teléfono físico por cable: `adb reverse tcp:8080 tcp:8080` y cambiar `BASE_URL` a `http://localhost:8080/`.
+   Por WiFi: poner la IP del PC en `BASE_URL` y en `res/xml/network_security_config.xml`.
 
 Usuarios de prueba:
 
@@ -75,7 +85,9 @@ Usuarios de prueba:
 ./gradlew testDebugUnitTest
 ```
 
-`DatosLocalesTest` prueba el login, el registro, el match, el carrito y el panel de admin sin emulador.
+`RetrofitClientTest` prueba cómo se convierte cada error de la red en el mensaje que ve el usuario.
+Las pruebas del backend se corren con `mvn test` dentro de cada servicio, y `backend/scripts/smoke-test.sh`
+recorre el sistema completo por el gateway (con el backend arriba).
 
 ### APK
 
@@ -83,8 +95,8 @@ Usuarios de prueba:
 ./gradlew assembleRelease
 ```
 
-Queda en `app/build/outputs/apk/release/app-release.apk`, firmado con la clave de debug para poder instalarlo
-directo en la demo.
+Queda en `app/build/outputs/apk/release/app-release.apk`. Se firma con la clave que indica `keystore.properties`
+(ese archivo y el `.jks` no se suben al repositorio). Si el archivo no existe, se firma con la clave de debug.
 
 ## Dependencias
 

@@ -9,8 +9,11 @@ import com.example.oursour.model.Pedido
 import com.example.oursour.model.PedidoResumen
 import com.example.oursour.model.Producto
 import com.example.oursour.model.ProductoRequest
+import com.example.oursour.model.RecetaDetalle
+import com.example.oursour.model.RecetaRequest
+import com.example.oursour.model.RecetaResumen
 import com.example.oursour.model.RecetaTop
-import com.example.oursour.datos.ApiService
+import com.example.oursour.network.ApiService
 
 // Todo lo del panel de administrador (requiere ROLE_ADMIN)
 class AdminRepository(
@@ -36,6 +39,10 @@ class AdminRepository(
         return api.crearIngrediente(bearer(), IngredienteRequest(nombre, categoria))
     }
 
+    suspend fun editarIngrediente(id: Int, nombre: String, categoria: String): Ingrediente {
+        return api.editarIngrediente(bearer(), id, IngredienteRequest(nombre, categoria))
+    }
+
     suspend fun eliminarIngrediente(id: Int) {
         api.eliminarIngrediente(bearer(), id)
     }
@@ -48,8 +55,33 @@ class AdminRepository(
         return api.crearProducto(bearer(), producto)
     }
 
+    suspend fun editarProducto(id: Int, producto: ProductoRequest): Producto {
+        return api.editarProducto(bearer(), id, producto)
+    }
+
     suspend fun eliminarProducto(id: Int) {
         api.eliminarProducto(bearer(), id)
+    }
+
+    // ---------- recetas ----------
+    suspend fun obtenerRecetas(): List<RecetaResumen> {
+        return api.recetas(bearer()).contenido
+    }
+
+    suspend fun obtenerReceta(id: Int): RecetaDetalle {
+        return api.receta(bearer(), id)
+    }
+
+    suspend fun crearReceta(receta: RecetaRequest): RecetaDetalle {
+        return api.crearReceta(bearer(), receta)
+    }
+
+    suspend fun editarReceta(id: Int, receta: RecetaRequest): RecetaDetalle {
+        return api.editarReceta(bearer(), id, receta)
+    }
+
+    suspend fun eliminarReceta(id: Int) {
+        api.eliminarReceta(bearer(), id)
     }
 
     // ---------- metricas ----------

@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -113,10 +115,41 @@ fun DespensaScreen(navController: NavHostController, viewModel: DespensaViewMode
             }
         }
 
-        TextoError(viewModel.mensajeError)
-        if (viewModel.mensajeError.isNotEmpty()) {
+        // RNF-03: sin conexion se avisa, se sigue usando lo guardado en el telefono y el match queda deshabilitado
+        if (viewModel.sinConexion) {
+            Text(
+                text = "Sin conexión con el servidor. Puedes usar tu despensa, pero no buscar recetas.",
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        } else {
+            TextoError(viewModel.mensajeError)
+        }
+        if (viewModel.mensajeError.isNotEmpty() || viewModel.sinConexion) {
             TextButton(onClick = { viewModel.cargar() }) {
                 Text("Reintentar")
+            }
+        }
+
+        // RF-05: los ingredientes frecuentes se sugieren para agregarlos de un toque
+        val sugeridos = viewModel.frecuentesSugeridos()
+        if (sugeridos.isNotEmpty()) {
+            Text(text = "Tus frecuentes", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                sugeridos.forEach { ingrediente ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { viewModel.alternar(ingrediente) },
+                        label = { Text(ingrediente.nombre) }
+                    )
+                }
             }
         }
 
@@ -137,12 +170,19 @@ fun DespensaScreen(navController: NavHostController, viewModel: DespensaViewMode
                         checked = viewModel.tieneIngrediente(ingrediente),
                         onCheckedChange = { viewModel.alternar(ingrediente) }
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(text = ingrediente.nombre, fontSize = 16.sp)
                         Text(
                             text = nombreCategoria(ingrediente.categoria),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                    IconButton(onClick = { viewModel.alternarFrecuente(ingrediente) }) {
+                        Icon(
+                            imageVector = if (viewModel.esFrecuente(ingrediente)) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            contentDescription = if (viewModel.esFrecuente(ingrediente)) "Quitar de frecuentes" else "Marcar como frecuente",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -166,6 +206,7 @@ fun DespensaScreen(navController: NavHostController, viewModel: DespensaViewMode
         }
         Button(
             onClick = { navController.navigate(Routes.resultados) },
+            enabled = !viewModel.sinConexion,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()

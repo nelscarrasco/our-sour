@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.Ingrediente
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.AuthRepository
 import com.example.oursour.repository.IngredienteRepository
 import kotlinx.coroutines.launch
@@ -17,9 +17,9 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
 
     private val db = AppDatabase.getDatabase(application)
     private val repository = IngredienteRepository(
-        ClienteDatos.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao()
+        RetrofitClient.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao(), db.frecuenteDao()
     )
-    private val authRepository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
+    private val authRepository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
 
     // "" significa todas las categorias
     val categorias = listOf("", "DESTILADO", "LICOR", "JUGO", "FRUTA", "OTRO")
@@ -27,6 +27,9 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
     var ingredientes by mutableStateOf(listOf<Ingrediente>())
         private set
     var seleccionados by mutableStateOf(setOf<Int>())
+        private set
+    // ingredientes marcados con la estrella (se guardan en Room)
+    var frecuentes by mutableStateOf(setOf<Int>())
         private set
     var busqueda by mutableStateOf("")
         private set
@@ -37,6 +40,9 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
     var cargando by mutableStateOf(false)
         private set
     var mensajeError by mutableStateOf("")
+        private set
+    // sin red o con el servicio caido: se avisa y se deshabilita el match
+    var sinConexion by mutableStateOf(false)
         private set
 
     init {
@@ -49,11 +55,13 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             nombreUsuario = authRepository.obtenerSesion()?.nombre ?: ""
             seleccionados = repository.obtenerDespensa().toSet()
+            frecuentes = repository.obtenerFrecuentes().toSet()
             try {
                 ingredientes = repository.obtenerIngredientes()
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
+            sinConexion = repository.sinConexion
             cargando = false
         }
     }
@@ -90,6 +98,28 @@ class DespensaViewModel(application: Application) : AndroidViewModel(application
                 seleccionados = seleccionados + ingredienteId
             }
         }
+    }
+
+    fun esFrecuente(ingrediente: Ingrediente): Boolean {
+        return frecuentes.contains(ingrediente.id)
+    }
+
+    // marcar o quitar la estrella: se guarda en Room, no necesita red
+    fun alternarFrecuente(ingrediente: Ingrediente) {
+        viewModelScope.launch {
+            if (frecuentes.contains(ingrediente.id)) {
+                repository.quitarFrecuente(ingrediente.id)
+                frecuentes = frecuentes - ingrediente.id
+            } else {
+                repository.agregarFrecuente(ingrediente.id)
+                frecuentes = frecuentes + ingrediente.id
+            }
+        }
+    }
+
+    // los frecuentes que todavia no estan en la despensa: se sugieren para agregarlos de un toque
+    fun frecuentesSugeridos(): List<Ingrediente> {
+        return ingredientes.filter { frecuentes.contains(it.id) && !seleccionados.contains(it.id) }
     }
 
     fun vaciar() {

@@ -5,16 +5,19 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.oursour.dao.DespensaDao
+import com.example.oursour.dao.FrecuenteDao
 import com.example.oursour.dao.IngredienteDao
 import com.example.oursour.dao.SesionDao
 import com.example.oursour.model.Despensa
+import com.example.oursour.model.Frecuente
 import com.example.oursour.model.Ingrediente
 import com.example.oursour.model.Sesion
 
 @Database(
-    entities = [Ingrediente::class, Despensa::class, Sesion::class],
+    entities = [Ingrediente::class, Despensa::class, Sesion::class, Frecuente::class],
     // version 3: la columna basico de la version 2 se quito
-    version = 3,
+    // version 4: se agrego la tabla frecuente
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun ingredienteDao(): IngredienteDao
     abstract fun despensaDao(): DespensaDao
     abstract fun sesionDao(): SesionDao
+    abstract fun frecuenteDao(): FrecuenteDao
 
     companion object {
         // una sola instancia de la base para toda la app
