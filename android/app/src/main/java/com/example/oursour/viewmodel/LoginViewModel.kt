@@ -7,14 +7,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.AuthRepository
 import kotlinx.coroutines.launch
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val repository = AuthRepository(ClienteDatos.api, db.sesionDao(), db.despensaDao())
+    private val repository = AuthRepository(RetrofitClient.api, db.sesionDao(), db.despensaDao())
 
     var email by mutableStateOf("")
         private set
@@ -66,7 +66,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 password = ""
                 onExito(sesion.esAdmin)
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }

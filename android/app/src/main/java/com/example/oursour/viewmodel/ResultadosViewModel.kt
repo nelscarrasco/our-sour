@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.MatchResponse
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.IngredienteRepository
 import com.example.oursour.repository.RecetaRepository
 import kotlinx.coroutines.launch
@@ -17,9 +17,9 @@ class ResultadosViewModel(application: Application) : AndroidViewModel(applicati
 
     private val db = AppDatabase.getDatabase(application)
     private val ingredienteRepository = IngredienteRepository(
-        ClienteDatos.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao()
+        RetrofitClient.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao(), db.frecuenteDao()
     )
-    private val recetaRepository = RecetaRepository(ClienteDatos.api, db.sesionDao())
+    private val recetaRepository = RecetaRepository(RetrofitClient.api, db.sesionDao())
 
     // Los cuatro estados de la pantalla: CARGANDO, ERROR, VACIO o LISTO
     var estado by mutableStateOf("CARGANDO")
@@ -42,7 +42,7 @@ class ResultadosViewModel(application: Application) : AndroidViewModel(applicati
                 resultado = respuesta
                 estado = if (estaVacio(respuesta)) "VACIO" else "LISTO"
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
                 estado = "ERROR"
             }
         }

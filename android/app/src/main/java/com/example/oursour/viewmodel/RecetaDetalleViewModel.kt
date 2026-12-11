@@ -8,7 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.oursour.database.AppDatabase
 import com.example.oursour.model.RecetaDetalle
-import com.example.oursour.datos.ClienteDatos
+import com.example.oursour.network.RetrofitClient
 import com.example.oursour.repository.IngredienteRepository
 import com.example.oursour.repository.PedidoRepository
 import com.example.oursour.repository.RecetaRepository
@@ -17,11 +17,11 @@ import kotlinx.coroutines.launch
 class RecetaDetalleViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = AppDatabase.getDatabase(application)
-    private val recetaRepository = RecetaRepository(ClienteDatos.api, db.sesionDao())
+    private val recetaRepository = RecetaRepository(RetrofitClient.api, db.sesionDao())
     private val ingredienteRepository = IngredienteRepository(
-        ClienteDatos.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao()
+        RetrofitClient.api, db.ingredienteDao(), db.despensaDao(), db.sesionDao(), db.frecuenteDao()
     )
-    private val pedidoRepository = PedidoRepository(ClienteDatos.api, db.sesionDao())
+    private val pedidoRepository = PedidoRepository(RetrofitClient.api, db.sesionDao())
 
     var receta by mutableStateOf<RecetaDetalle?>(null)
         private set
@@ -44,7 +44,7 @@ class RecetaDetalleViewModel(application: Application) : AndroidViewModel(applic
                 despensa = ingredienteRepository.obtenerDespensa().toSet()
                 receta = recetaRepository.obtenerReceta(recetaId)
             } catch (e: Exception) {
-                mensajeError = ClienteDatos.mensajeDeError(e)
+                mensajeError = RetrofitClient.mensajeDeError(e)
             }
             cargando = false
         }
@@ -61,7 +61,7 @@ class RecetaDetalleViewModel(application: Application) : AndroidViewModel(applic
                 pedidoRepository.agregarAlCarrito(productoId, 1)
                 mensaje = "$nombre agregado al carro."
             } catch (e: Exception) {
-                mensaje = ClienteDatos.mensajeDeError(e)
+                mensaje = RetrofitClient.mensajeDeError(e)
             }
         }
     }

@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// Datos de la firma del APK release. El archivo keystore.properties NO se sube a git (esta en .gitignore)
+val keystoreFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -17,11 +26,26 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // se firma con la clave de debug para poder instalar el APK de la demo
-            signingConfig = signingConfigs.getByName("debug")
+            // con keystore.properties se firma con la clave propia; si no existe, con la de debug
+            signingConfig = if (keystoreFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {
@@ -53,6 +77,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Retrofit: llamadas al api-gateway del backend
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
 
     // ZXing: lector de codigos QR con la camara
     implementation(libs.zxing.android.embedded)

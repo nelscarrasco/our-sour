@@ -13,8 +13,9 @@ import java.util.Optional;
 // Las paginas no usan @EntityGraph (Hibernate paginaria en memoria); se mapean en el servicio.
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
+    // si por una carrera quedaron dos carritos abiertos, se usa el mas antiguo
     @EntityGraph(attributePaths = "items")
-    Optional<Pedido> findByUsuarioIdAndEstado(Long usuarioId, EstadoPedido estado);
+    Optional<Pedido> findFirstByUsuarioIdAndEstadoOrderByIdAsc(Long usuarioId, EstadoPedido estado);
 
     @Override
     @EntityGraph(attributePaths = "items")
